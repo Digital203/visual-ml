@@ -16,6 +16,8 @@ import type {
   TutorMode,
 } from "@/lib/types";
 import { TUTOR_MODES } from "@/lib/tutor/prompt";
+import { streamViaBrowser, streamViaProxy } from "@/lib/tutor/client";
+import type { DirectLLMConfig } from "@/lib/tutor/types";
 import { Send, Loader2, AlertCircle, Trash2, Plus, Sparkles } from "lucide-react";
 
 interface TutorPanelProps {
@@ -38,6 +40,8 @@ interface StatusState {
   configured: boolean;
   model?: string;
   message?: string;
+  /** provider config handed to us when the server cannot reach the LLM */
+  direct?: DirectLLMConfig | null;
 }
 
 export function TutorPanel({
@@ -79,6 +83,7 @@ export function TutorPanel({
           configured: Boolean(d.configured),
           model: d.model,
           message: d.message,
+          direct: d.direct ?? null,
         });
       })
       .catch(() => {
@@ -170,46 +175,32 @@ export function TutorPanel({
         ? courseExcerpt.slice(0, MAX_EXCERPT_CHARS)
         : undefined;
 
+      const payload = {
+        messages: nextMessages.map((m) => ({
+          role: m.role,
+          content: m.content,
+        })),
+        mode,
+        context: context
+          ? { ...context, courseExcerpt: excerpt, selectedQuestion: content }
+          : { selectedQuestion: content },
+      };
+
       try {
-        const res = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({
-            messages: nextMessages.map((m) => ({
-              role: m.role,
-              content: m.content,
-            })),
-            mode,
-            context: context
-              ? { ...context, courseExcerpt: excerpt, selectedQuestion: content }
-              : { selectedQuestion: content },
-          }),
-        });
-
-        if (!res.ok) {
-          let msg = `请求失败（HTTP ${res.status}）`;
-          try {
-            const j = await res.json();
-            msg = j.message ?? msg;
-          } catch {
-            // ignore
-          }
-          throw new Error(msg);
-        }
-        if (!res.body) throw new Error("服务端没有返回流。");
-
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
         let acc = "";
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          acc += decoder.decode(value, { stream: true });
+        const onDelta = (chunk: string) => {
+          acc += chunk;
           assistantMsg.content = acc;
           const snapshot = [...nextMessages, { ...assistantMsg }];
           setMessages(snapshot);
+        };
+
+        if (status.direct) {
+          await streamViaBrowser(status.direct, payload, controller.signal, onDelta);
+        } else {
+          await streamViaProxy(payload, controller.signal, onDelta);
         }
+
         const finalMessages = [...nextMessages, { ...assistantMsg }];
         setMessages(finalMessages);
         onMessagesChange?.(finalMessages);
