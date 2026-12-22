@@ -81,6 +81,11 @@ export const UI = {
       legendFrontier: "前沿知识（持续更新）",
       moduleLabel: "Module",
       coveredIn: "已有课程",
+      hint: "悬停任一板块即可展开其中的知识点；也可以点击固定查看。",
+      mapAria: "六大知识板块关系图",
+      topics: (n: number) => `${n} 个知识点`,
+      allModules: "全部板块",
+      pinned: "已固定",
     },
     courses: {
       title: "课程",
@@ -257,6 +262,11 @@ export const UI = {
       legendFrontier: "Frontier (continuously updated)",
       moduleLabel: "Module",
       coveredIn: "Course",
+      hint: "Hover any module to unfold its topics, or click to pin it open.",
+      mapAria: "Six knowledge modules connected",
+      topics: (n: number) => `${n} topics`,
+      allModules: "All modules",
+      pinned: "Pinned",
     },
     workspace: {
       chapterOf: (i: number, n: number) => `${i} / ${n}`,
