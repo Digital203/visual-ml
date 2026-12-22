@@ -1,0 +1,187 @@
+# 图解ML · Visual ML
+
+**Learn Machine Learning by Seeing, Exploring and Asking.**
+
+一个以交互式可视化为核心、由 AI Agent 提供伴随式辅导的机器学习学习平台。
+
+- **Structured Learning**：系统化课程，统一教学结构（目标 → 动机 → 直觉 → 概念 → 数学 → 图解 → 实验 → 代码 → 应用 → 测试 → 总结 → 关联）。
+- **Interactive Visualization**：所有实验在浏览器中用真实数值计算驱动（纯 TypeScript 实现的前向/反向传播、注意力矩阵、梯度下降等），不是预设动画。
+- **AI Tutor**：理解当前课程、章节与图解的伴随式导师，支持直觉 / 数学 / 图解 / 代码 / 举例 / 测试理解六种讲解模式，流式输出。
+
+---
+
+## 快速启动
+
+环境要求：Node.js ≥ 20.9（推荐 22/24）与 npm。
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+其他命令：
+
+```bash
+npm run build      # 生产构建
+npm start          # 运行生产构建
+npm test           # 运行核心算法单元测试（Vitest）
+npm run typecheck  # TypeScript 检查
+npm run lint       # ESLint
+```
+
+## 配置 LLM API
+
+AI Tutor 通过服务端代理调用**任何 OpenAI 兼容的 Chat Completions 接口**，API Key 不会暴露到前端。
+
+1. 编辑项目根目录的 `.env.local`（可从 `.env.example` 复制）：
+
+```env
+LLM_API_KEY=sk-your-key
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_MODEL=gpt-4o-mini
+```
+
+2. 重启 `npm run dev`。
+
+常见供应商的配置示例：
+
+| 供应商 | `LLM_BASE_URL` | `LLM_MODEL` 示例 |
+|---|---|---|
+| OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` |
+| DeepSeek | `https://api.deepseek.com/v1` | `deepseek-chat` |
+| Moonshot | `https://api.moonshot.cn/v1` | `moonshot-v1-8k` |
+| OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-4o-mini` |
+| 本地 Ollama | `http://localhost:11434/v1` | `llama3.1:8b`（Key 可填任意非空字符串） |
+
+**未配置 Key 时的行为**：Tutor 面板会显示清晰的配置指引；`/api/tutor/status` 返回 `configured: false`；`/api/chat` 返回 503 与说明。**不会伪造 AI 回复。**
+
+错误处理：401/403 → 提示 Key 无效；429 → 提示限流/额度；上游不可达 → 502 并附原因；请求体非法 → 400。
+
+## 功能概览
+
+| 路由 | 说明 |
+|---|---|
+| `/` | 首页：产品定位、三大能力、热门实验、推荐学习路径、知识体系总览 |
+| `/knowledge` | 知识体系：6 大模块 72 个知识点，含先修关系与课程入口，区分稳定/前沿知识 |
+| `/courses` | 课程列表（首批 8 门） |
+| `/courses/[slug]` | 学习工作区：左侧章节目录与进度、中间教学内容与交互实验、右侧上下文感知 AI Tutor（窄屏自适应） |
+| `/lab` | 交互实验室：12 个实验可独立运行，带关键问题与对应课程入口 |
+| `/tutor` | 独立 AI Tutor 页面，支持多模式与历史对话 |
+| `/api/chat` | 流式对话代理（服务端持有 Key，注入课程上下文与模式指令） |
+| `/api/tutor/status` | LLM 配置状态检查 |
+
+### 首批 8 门课程
+
+1. Linear Regression（线性回归）
+2. Logistic Regression（逻辑回归）
+3. Decision Tree（决策树）
+4. K-means（K 均值聚类）
+5. Neural Network（神经网络）
+6. Backpropagation（反向传播）
+7. CNN（卷积神经网络）
+8. Transformer & Self-Attention
+
+### 交互实验（全部真实计算）
+
+**核心实验**
+
+| 实验 | 核心计算 |
+|---|---|
+| Gradient Descent Simulator | 4 种损失曲面解析梯度 + 轨迹记录、发散检测、损失曲线 |
+| Neural Network Playground | 纯 TS MLP：前向、反向传播（BCE+Sigmoid）、mini-batch SGD、L2、决策边界热力图 |
+| Attention Visualizer | Q/K/V 投影、缩放点积、Softmax、多头注意力、Output = W·V |
+
+**拆解型实验（把算法的每一步变成可拖的图）**
+
+| 实验 | 拆解了什么 |
+|---|---|
+| Sigmoid & BCE 概率实验室 | 拖动决策线 → 样本概率着色、σ(z) 曲线上的点、单点 BCE 损失、平均损失四视图联动 |
+| Decision Tree Split Lab | 拖动分裂阈值 → 父/子节点基尼/熵分解、信息增益曲线、一键跳到 CART 最优分裂 |
+| Backprop Step-by-Step | 2→2→1 网络逐节点前向/反向数值、计算图、链式乘积分解、解析 vs 数值梯度校验、单步参数更新 |
+| KNN Neighborhood Lab | 移动查询点 → K 近邻连线、投票条、邻域半径与全平面决策边界随 K 演变 |
+| PCA Projection Lab | 协方差 2×2 特征分解 → 主方向箭头（长度 ∝ √λ）、逐点投影线与重建点、一维得分分布、方差解释比 |
+| Overfitting Playground | 多项式阶数/样本量/噪声 → 拟合曲线、训练-验证误差 U 形风险曲线、泛化间隙 |
+
+**辅助实验**
+
+| 实验 | 核心计算 |
+|---|---|
+| Linear Regression Fitter | OLS 闭式解 + 梯度下降拟合 + 残差/MSE 实时计算 |
+| K-means Simulator | Lloyd 算法（k-means++ 初始化）、质心轨迹、inertia |
+| CNN Convolution Explorer | 2D 互相关、可编辑卷积核、padding/stride、最大池化 |
+
+## 目录结构
+
+```
+src/
+  app/                      # Next.js App Router 页面与 API 路由
+    page.tsx                # 首页
+    knowledge/              # 知识体系
+    courses/                # 课程列表 + 动态课程页
+    lab/                    # 交互实验室（Suspense + query 选择实验）
+    tutor/                  # 独立 AI Tutor
+    api/chat/route.ts       # 流式 LLM 代理
+    api/tutor/status/route.ts
+  components/
+    layout/                 # 顶栏、页脚
+    MathMarkdown.tsx        # Markdown + KaTeX + 代码高亮渲染
+    course/LearningWorkspace.tsx  # 三栏学习工作区 + Quiz
+    tutor/TutorPanel.tsx    # AI Tutor 面板（流式、模式、历史、错误处理）
+    lab/LabClient.tsx       # 实验室客户端壳
+    widgets/                # 12 个交互实验组件（动态加载）
+  content/
+    courses/*.ts            # 课程内容（与组件解耦的结构化数据）
+    index.ts                # 课程与实验注册表
+  lib/
+    types.ts                # 数据模型
+    knowledge.ts            # 6 大模块 + 72 个知识节点与先修关系
+    storage.ts              # localStorage：学习进度、对话历史
+    tutor/                  # LLM 配置、系统 Prompt、上下文构建
+    ml/                     # 纯 TypeScript 数值计算核心 + Vitest 测试
+```
+
+## 如何添加新课程
+
+1. 在 `src/content/courses/` 新建 `<slug>.ts`，默认导出一个 `Course` 对象（参考 `linear-regression.ts`）：
+   - `sections` 按 `kind` 组织：`objectives / motivation / intuition / concepts / math / visual / experiment / code / applications / check / summary / related`；
+   - `markdown` 字段支持 LaTeX（`$...$`、`$$...$$`）与 fenced 代码块；
+   - `experiment` 节的 `widget` 填实验 id（见下）。
+2. 在 `src/content/index.ts` 中 `import` 并加入 `COURSES` 数组。
+3. （可选）在 `src/lib/knowledge.ts` 的 `KNOWLEDGE_NODES` 中为对应节点设置 `courseSlug`，知识体系页便会自动出现「进入课程」入口。
+
+## 如何添加新交互实验
+
+1. 计算核心放在 `src/lib/ml/<name>.ts`（纯函数，便于测试），并添加 `<name>.test.ts`。
+2. 在 `src/components/widgets/` 新建客户端组件（`"use client"`），使用 `lib/ml` 的真实计算结果渲染 SVG/Canvas。
+3. 在 `src/components/widgets/WidgetRegistry.tsx` 中 `dynamic()` 注册 id。
+4. 在 `src/content/index.ts` 的 `EXPERIMENTS` 添加元数据（标题、描述、对应课程、关键问题）。
+5. 在课程的 `experiment` 节 `widget` 字段引用该 id。
+
+## 技术栈与关键决策
+
+- **Next.js 16（App Router）+ React 19 + TypeScript + Tailwind CSS v4**
+- **KaTeX**（`remark-math` + `rehype-katex`）渲染公式；`react-syntax-highlighter` 渲染代码块
+- **可视化**：根据各实验需要手写 SVG / Canvas（不用重图表库），确保完全掌控真实计算结果的呈现
+- **计算**：纯 TypeScript 数值库（`src/lib/ml/`），无需 Python 后端，浏览器端实时运行
+- **数据层（MVP 简化）**：课程/知识体系为结构化 TS 数据；学习进度与对话历史存于 `localStorage`；未引入数据库（后续可替换为 Prisma + PostgreSQL）
+- **AI 接口**：单一服务端代理兼容 OpenAI 协议，模型/供应商可经环境变量切换
+- **上下文注入**：仅注入当前章节目录与相关内容节选（≤1400 字符）+ 可视化描述 + 最近 8 轮对话，控制 Token 消耗
+
+## 测试
+
+`npm test` 覆盖：
+
+- 4 种损失曲面解析梯度 vs 数值梯度、收敛/单调/发散行为
+- 线性回归 OLS 闭式解与 GD 收敛
+- MLP 反向传播梯度数值校验、XOR 学习、概率范围
+- 注意力权重行归一化、输出 = W·V、缩放因子、多头平均
+- 数据集完整性、XOR 非线性可分性
+
+## 已知问题与下一步建议
+
+- **未验证真实 LLM 响应质量**：本次仅用本地 mock 验证了流式链路与错误处理；接入真实 Key 后建议实测上下文感知与各讲解模式效果。
+- **学习进度与对话历史仅在本地浏览器**：换设备不会同步，后续可接入数据库 + 用户系统。
+- **无用户认证**：MVP 为单用户本地体验。
+- **课程内容为静态整理**：前沿知识层（论文追踪、自动更新）仅预留架构（`layer: "frontier"` 节点），未实现文献检索 Agent。
+- **可视化性能**：NN Playground 在极宽网络（如 4 层 × 8 神经元）时同步训练可能产生数百毫秒卡顿，可移至 Web Worker。
+- **下一步**：接入 Prisma + PostgreSQL、补充更多课程（SVM、PCA、RNN、LSTM、Diffusion）、实现前沿专题页面（论文解析 Agent）、为交互实验增加「任务/挑战」引导。
