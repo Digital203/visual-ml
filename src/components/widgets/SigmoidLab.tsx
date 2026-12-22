@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { mulberry32, gaussian } from "@/lib/ml/linalg";
 import { totalBce, accuracy, type ProbPoint } from "@/lib/ml/classify";
+import { useLocale } from "@/lib/i18n/provider";
 
 const W = 400;
 const H = 300;
@@ -10,6 +11,67 @@ const X_MIN = -3;
 const X_MAX = 3;
 const Y_MIN = -3;
 const Y_MAX = 3;
+
+const T = {
+  zh: {
+    scatterCaption:
+      "样本散点：颜色 = 模型预测概率 P(y=1)（白 → 橙），形状边框 = 真实标签（蓝=0，黄=1）",
+    svgAria: "逻辑回归决策边界交互图",
+    boundaryHint: "P=0.5 边界",
+    slopeHandle: "斜率",
+    interceptHandle: "截距",
+    slopeLabel: "斜率 m",
+    interceptLabel: "截距 c",
+    slopeAria: "斜率",
+    interceptAria: "截距",
+    newData: "换一批数据",
+    sigmoidCaption: "同一个 z 经过 Sigmoid：σ(z) = 1 / (1 + e⁻ᶻ)",
+    zAxisCaption: "z（离边界的带符号距离×强度）",
+    hoverHint: "悬停左侧任意样本点，查看它的 z 与 σ(z)",
+    zToP: (z: string, p: string) => `z=${z} → P=${p}`,
+    bceCaption: (label: number | string, pl: number | string) => `BCE 损失函数：label=${label} 时 −log(P${pl})`,
+    pAxisCaption: "预测 P",
+    lossCaption: "损失（截断于 4.0）",
+    lossValue: (v: string) => `loss = ${v}`,
+    meanBceCaption: "平均 BCE 损失（要最小化）",
+    accCaption: "准确率（P≥0.5 判定）",
+    observeLabel: "观察什么：",
+    observe1:
+      "拖动蓝色「斜率」或橙色「截距」手柄，四个视图同步变化——散点重新着色、 sigmoid 与 BCE 上的点移动、总损失改变。目标：让",
+    observeHl: "平均 BCE 最小",
+    observe2:
+      "。 你会发现「损失最低的边界」和「准确率最高的边界」几乎一致，但损失的梯度信息更平滑、可用于学习。",
+  },
+  en: {
+    scatterCaption:
+      "Sample scatter: color = predicted probability P(y=1) (white → orange), outline = true label (blue = 0, amber = 1)",
+    svgAria: "Logistic regression decision boundary interactive diagram",
+    boundaryHint: "P=0.5 boundary",
+    slopeHandle: "Slope",
+    interceptHandle: "Bias",
+    slopeLabel: "Slope m",
+    interceptLabel: "Bias c",
+    slopeAria: "Slope",
+    interceptAria: "Bias",
+    newData: "New sample",
+    sigmoidCaption: "The same z through a Sigmoid: σ(z) = 1 / (1 + e⁻ᶻ)",
+    zAxisCaption: "z (signed distance to the boundary × strength)",
+    hoverHint: "Hover any sample on the left to see its z and σ(z)",
+    zToP: (z: string, p: string) => `z=${z} → P=${p}`,
+    bceCaption: (label: number | string, pl: number | string) => `BCE loss: label=${label} → −log(P${pl})`,
+    pAxisCaption: "Predicted P",
+    lossCaption: "Loss (clamped at 4.0)",
+    lossValue: (v: string) => `loss = ${v}`,
+    meanBceCaption: "Mean BCE loss (minimize this)",
+    accCaption: "Accuracy (threshold P≥0.5)",
+    observeLabel: "What to look for: ",
+    observe1:
+      "Drag the blue \"Slope\" or the orange \"Bias\" handle and all four views change together — the scatter is recolored, the points on the sigmoid and BCE curves move, the total loss changes. Goal: make the",
+    observeHl: "mean BCE as small as possible",
+    observe2:
+      ". You will find that the lowest-loss boundary and the highest-accuracy boundary nearly coincide, yet the loss gives smoother gradient information you can actually learn from.",
+  },
+} as const;
 
 const toPx = (x: number, y: number): [number, number] => [
   ((x - X_MIN) / (X_MAX - X_MIN)) * W,
@@ -33,6 +95,8 @@ function genPoints(seed: number, n = 34): ProbPoint[] {
 }
 
 export function SigmoidLab() {
+  const { locale } = useLocale();
+  const t = T[locale];
   const [slope, setSlope] = useState(0);
   const [intercept, setIntercept] = useState(0);
   const [seed, setSeed] = useState(5);
@@ -75,9 +139,7 @@ export function SigmoidLab() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
         {/* scatter with probability coloring */}
         <div>
-          <div className="mb-1.5 text-xs font-semibold">
-            样本散点：颜色 = 模型预测概率 P(y=1)（白 → 橙），形状边框 = 真实标签（蓝=0，黄=1）
-          </div>
+          <div className="mb-1.5 text-xs font-semibold">{t.scatterCaption}</div>
           <svg
             viewBox={`0 0 ${W} ${H}`}
             className="w-full touch-none rounded-lg border border-border bg-white select-none"
@@ -85,7 +147,7 @@ export function SigmoidLab() {
             onPointerUp={() => setDrag(null)}
             onPointerLeave={() => setDrag(null)}
             role="img"
-            aria-label="逻辑回归决策边界交互图"
+            aria-label={t.svgAria}
           >
             {/* faint grid */}
             {[-2, -1, 0, 1, 2].map((g) => {
@@ -101,7 +163,7 @@ export function SigmoidLab() {
             {/* decision line + p=0.5 */}
             <line x1={lx1} y1={ly1} x2={lx2} y2={ly2} stroke="#2b46c8" strokeWidth="2.2" />
             <text x={W - 6} y={ly2 - 6} fontSize="10" textAnchor="end" fill="#2b46c8">
-              P=0.5 边界
+              {t.boundaryHint}
             </text>
 
             {per.map((d, i) => {
@@ -129,16 +191,16 @@ export function SigmoidLab() {
             {/* handles */}
             <g style={{ cursor: "ew-resize" }} onPointerDown={() => setDrag("slope")}>
               <circle cx={shx} cy={shy} r="10" fill="#2b46c8" fillOpacity="0.18" stroke="#2b46c8" strokeWidth="1.6" />
-              <text x={shx} y={shy + 3.5} fontSize="9" textAnchor="middle" fill="#2b46c8" fontWeight="700">斜率</text>
+              <text x={shx} y={shy + 3.5} fontSize="9" textAnchor="middle" fill="#2b46c8" fontWeight="700">{t.slopeHandle}</text>
             </g>
             <g style={{ cursor: "ns-resize" }} onPointerDown={() => setDrag("intercept")}>
               <circle cx={ihx} cy={ihy} r="10" fill="#e0662a" fillOpacity="0.18" stroke="#e0662a" strokeWidth="1.6" />
-              <text x={ihx} y={ihy + 3.5} fontSize="9" textAnchor="middle" fill="#e0662a" fontWeight="700">截距</text>
+              <text x={ihx} y={ihy + 3.5} fontSize="9" textAnchor="middle" fill="#e0662a" fontWeight="700">{t.interceptHandle}</text>
             </g>
           </svg>
           <div className="mt-2 flex flex-wrap items-center gap-4 text-xs">
             <label className="flex items-center gap-2">
-              <span className="text-foreground-muted">斜率 m</span>
+              <span className="text-foreground-muted">{t.slopeLabel}</span>
               <input
                 type="range"
                 className="vml-slider w-28"
@@ -147,12 +209,12 @@ export function SigmoidLab() {
                 step={0.05}
                 value={slope}
                 onChange={(e) => setSlope(Number(e.target.value))}
-                aria-label="斜率"
+                aria-label={t.slopeAria}
               />
               <span className="w-12 font-mono">{slope.toFixed(2)}</span>
             </label>
             <label className="flex items-center gap-2">
-              <span className="text-foreground-muted">截距 c</span>
+              <span className="text-foreground-muted">{t.interceptLabel}</span>
               <input
                 type="range"
                 className="vml-slider w-28"
@@ -161,7 +223,7 @@ export function SigmoidLab() {
                 step={0.05}
                 value={intercept}
                 onChange={(e) => setIntercept(Number(e.target.value))}
-                aria-label="截距"
+                aria-label={t.interceptAria}
               />
               <span className="w-12 font-mono">{intercept.toFixed(2)}</span>
             </label>
@@ -170,7 +232,7 @@ export function SigmoidLab() {
               onClick={() => setSeed((s) => s + 1)}
               className="rounded-md border border-border px-2.5 py-1 text-xs text-foreground-muted hover:border-border-strong"
             >
-              换一批数据
+              {t.newData}
             </button>
           </div>
         </div>
@@ -180,12 +242,12 @@ export function SigmoidLab() {
           {/* sigmoid curve with hovered point */}
           <div className="rounded-lg border border-border bg-surface p-3">
             <div className="mb-1.5 text-xs font-semibold">
-              同一个 z 经过 Sigmoid：σ(z) = 1 / (1 + e⁻ᶻ)
+              {t.sigmoidCaption}
             </div>
             <svg viewBox="0 0 320 150" className="w-full">
               <line x1="20" y1="130" x2="310" y2="130" stroke="#a1a1aa" strokeWidth="0.8" />
               <line x1="20" y1="10" x2="20" y2="130" stroke="#a1a1aa" strokeWidth="0.8" />
-              <text x="308" y="143" fontSize="9" textAnchor="end" fill="#71717a">z（离边界的带符号距离×强度）</text>
+              <text x="308" y="143" fontSize="9" textAnchor="end" fill="#71717a">{t.zAxisCaption}</text>
               <text x="24" y="16" fontSize="9" fill="#71717a">σ(z)</text>
               <line x1="20" y1="40" x2="310" y2="40" stroke="#d4d4d8" strokeDasharray="3 3" strokeWidth="0.8" />
               <text x="310" y="36" fontSize="8" textAnchor="end" fill="#a1a1aa">1.0</text>
@@ -211,14 +273,14 @@ export function SigmoidLab() {
                       <line x1={20} y1={y} x2={x} y2={y} stroke="#e0662a" strokeDasharray="3 2" strokeWidth="1" />
                       <circle cx={x} cy={y} r="5" fill="#e0662a" stroke="#fff" strokeWidth="1.5" />
                       <text x={Math.min(x + 8, 250)} y={y - 8} fontSize="10" fill="#e0662a" fontWeight="600">
-                        z={z.toFixed(2)} → P={hoverPoint.p.toFixed(2)}
+                        {t.zToP(z.toFixed(2), hoverPoint.p.toFixed(2))}
                       </text>
                     </g>
                   );
                 })()}
               {!hoverPoint && (
                 <text x="160" y="70" fontSize="10" textAnchor="middle" fill="#a1a1aa">
-                  悬停左侧任意样本点，查看它的 z 与 σ(z)
+                  {t.hoverHint}
                 </text>
               )}
             </svg>
@@ -227,12 +289,12 @@ export function SigmoidLab() {
           {/* BCE curve */}
           <div className="rounded-lg border border-border bg-surface p-3">
             <div className="mb-1.5 text-xs font-semibold">
-              BCE 损失函数：label={hoverPoint ? hoverPoint.point.label : "?"} 时 −log(P{hoverPoint?.point.label ?? 1})
+              {t.bceCaption(hoverPoint ? hoverPoint.point.label : "?", hoverPoint?.point.label ?? 1)}
             </div>
             <svg viewBox="0 0 320 150" className="w-full">
               <line x1="20" y1="130" x2="310" y2="130" stroke="#a1a1aa" strokeWidth="0.8" />
               <line x1="20" y1="10" x2="20" y2="130" stroke="#a1a1aa" strokeWidth="0.8" />
-              <text x="308" y="143" fontSize="9" textAnchor="end" fill="#71717a">预测 P</text>
+              <text x="308" y="143" fontSize="9" textAnchor="end" fill="#71717a">{t.pAxisCaption}</text>
               {(() => {
                 const label = hoverPoint ? hoverPoint.point.label : 1;
                 const pts: string[] = [];
@@ -254,30 +316,31 @@ export function SigmoidLab() {
                     <g>
                       <circle cx={x} cy={y} r="5" fill="#e0662a" stroke="#fff" strokeWidth="1.5" />
                       <text x={Math.min(x + 8, 240)} y={Math.max(y - 8, 18)} fontSize="10" fill="#e0662a" fontWeight="600">
-                        loss = {hoverPoint.loss.toFixed(3)}
+                        {t.lossValue(hoverPoint.loss.toFixed(3))}
                       </text>
                     </g>
                   );
                 })()}
-              <text x="24" y="16" fontSize="9" fill="#71717a">损失（截断于 4.0）</text>
+              <text x="24" y="16" fontSize="9" fill="#71717a">{t.lossCaption}</text>
             </svg>
           </div>
 
           {/* metrics */}
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-lg border border-border bg-surface-subtle/60 px-2.5 py-2">
-              <div className="text-[10px] text-foreground-faint">平均 BCE 损失（要最小化）</div>
+              <div className="text-[10px] text-foreground-faint">{t.meanBceCaption}</div>
               <div className="mt-0.5 font-mono text-sm">{mean.toFixed(3)}</div>
             </div>
             <div className="rounded-lg border border-border bg-surface-subtle/60 px-2.5 py-2">
-              <div className="text-[10px] text-foreground-faint">准确率（P≥0.5 判定）</div>
+              <div className="text-[10px] text-foreground-faint">{t.accCaption}</div>
               <div className="mt-0.5 font-mono text-sm">{(acc * 100).toFixed(0)}%</div>
             </div>
           </div>
           <div className="rounded-lg border border-border bg-surface-subtle/40 px-3 py-2 text-[11px] leading-relaxed text-foreground-muted">
-            <b className="text-foreground">观察什么：</b>拖动蓝色「斜率」或橙色「截距」手柄，四个视图同步变化——散点重新着色、
-            sigmoid 与 BCE 上的点移动、总损失改变。目标：让<span className="text-accent">平均 BCE 最小</span>。
-            你会发现「损失最低的边界」和「准确率最高的边界」几乎一致，但损失的梯度信息更平滑、可用于学习。
+            <b className="text-foreground">{t.observeLabel}</b>
+            {t.observe1}
+            <span className="text-accent">{t.observeHl}</span>
+            {t.observe2}
           </div>
         </div>
       </div>

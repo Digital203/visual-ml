@@ -7,9 +7,93 @@ import {
   runGradientDescent,
 } from "@/lib/ml/gradient-descent";
 import { Play, Pause, RotateCcw, StepForward } from "lucide-react";
+import { useLocale } from "@/lib/i18n/provider";
 
 const SIZE = 460;
 const PAD = 42;
+
+const T = {
+  zh: {
+    surfaceLabel: "损失曲面",
+    clickHint: "点击图中任意位置可以设置初始点。",
+    svgLabel: "损失曲面与梯度下降轨迹",
+    lr: "学习率 η",
+    lrAria: "学习率",
+    numSteps: "更新步数",
+    progress: "显示步进度",
+    pause: "暂停",
+    replay: "从头播放",
+    play: "播放",
+    stepOnce: "单步",
+    reset: "重置",
+    mCurStep: "当前步",
+    mLoss: "损失 f(w₁,w₂)",
+    mW1: "w₁",
+    mW2: "w₂",
+    mGrad: "‖∇f‖",
+    mFinalLoss: "最终损失",
+    diverged: "发散：学习率过大，损失超过数值上限，迭代已终止。",
+    updateRule: "更新规则：w ← w − η∇f(w)，其中 ∇f = (∂f/∂w₁, ∂f/∂w₂)",
+    lossCurveHeading: "损失曲线 L(t)（对数尺度不易看清时可用右侧悬停查看数值）",
+    iterAxis: "迭代步",
+    surfaces: {
+      quadratic: "二次曲面（碗状）",
+      rosenbrock: "Rosenbrock 香蕉谷",
+      saddle: "鞍点曲面",
+      himmelblau: "Himmelblau 多极值函数",
+    } as Record<string, string>,
+    descById: {
+      quadratic:
+        "f(w1, w2) = 0.5·w1² + 2·w2²。一个简单的凸二次函数，梯度线性依赖于参数，适合观察学习率的影响。",
+      rosenbrock:
+        "f(w1, w2) = (1 − w1)² + 100·(w2 − w1²)²。经典的病态优化测试函数，存在一条狭窄的弯曲山谷，对学习率非常敏感。",
+      saddle:
+        "f(w1, w2) = w1² − w2²。沿 w1 方向是极小，沿 w2 方向是极大。鞍点附近梯度很小，是理解高维非凸优化的好例子。",
+      himmelblau:
+        "f(w1, w2) = (w1² + w2 − 11)² + (w1 + w2² − 7)²。它有四个等高的局部极小值，最终收敛到哪一个取决于初始位置。",
+    } as Record<string, string>,
+  },
+  en: {
+    surfaceLabel: "Loss surface",
+    clickHint: "Click anywhere in the plot to set the starting point.",
+    svgLabel: "Loss surface with gradient descent trajectory",
+    lr: "Learning rate η",
+    lrAria: "Learning rate",
+    numSteps: "Update steps",
+    progress: "Playback position",
+    pause: "Pause",
+    replay: "Replay",
+    play: "Play",
+    stepOnce: "Step",
+    reset: "Reset",
+    mCurStep: "Current step",
+    mLoss: "Loss f(w₁,w₂)",
+    mW1: "w₁",
+    mW2: "w₂",
+    mGrad: "‖∇f‖",
+    mFinalLoss: "Final loss",
+    diverged: "Diverged: the learning rate is too large, the loss exceeded the numeric limit, and iteration stopped.",
+    updateRule: "Update rule: w ← w − η∇f(w), where ∇f = (∂f/∂w₁, ∂f/∂w₂)",
+    lossCurveHeading: "Loss curve L(t) (hover on the right to read exact values when the log scale is hard to read)",
+    iterAxis: "iteration",
+    surfaces: {
+      quadratic: "Quadratic bowl",
+      rosenbrock: "Rosenbrock valley",
+      saddle: "Saddle point",
+      himmelblau: "Himmelblau",
+    } as Record<string, string>,
+    descById: {
+      quadratic:
+        "f(w1, w2) = 0.5·w1² + 2·w2². A simple convex quadratic whose gradient depends linearly on the parameters — ideal for studying the effect of the learning rate.",
+      rosenbrock:
+        "f(w1, w2) = (1 − w1)² + 100·(w2 − w1²)². The classic ill-conditioned test function: a long, narrow curved valley, extremely sensitive to the learning rate.",
+      saddle:
+        "f(w1, w2) = w1² − w2². A minimum along w1 and a maximum along w2. Gradients vanish near the saddle point — a good example for understanding high-dimensional non-convex optimization.",
+      himmelblau:
+        "f(w1, w2) = (w1² + w2 − 11)² + (w1 + w2² − 7)². Four equal-depth local minima; which one you converge to depends on the starting position.",
+    } as Record<string, string>,
+  },
+} as const;
 
 function colorForLoss(t: number): string {
   // t in [0,1]: 0 = low (deep blue-ish green), 1 = high (warm)
@@ -31,6 +115,8 @@ function colorForLoss(t: number): string {
 }
 
 export function GradientDescentSimulator() {
+  const { locale } = useLocale();
+  const t = T[locale];
   const [surfaceId, setSurfaceId] = useState("quadratic");
   const surface = useMemo(() => getSurface(surfaceId), [surfaceId]);
 
@@ -148,7 +234,7 @@ export function GradientDescentSimulator() {
     <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
       {/* Surface selector */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-foreground-muted">损失曲面</span>
+        <span className="text-xs font-medium text-foreground-muted">{t.surfaceLabel}</span>
         {SURFACES.map((s) => (
           <button
             key={s.id}
@@ -160,13 +246,14 @@ export function GradientDescentSimulator() {
                 : "border-border bg-surface text-foreground-muted hover:border-border-strong"
             }`}
           >
-            {s.titleZh}
+            {t.surfaces[s.id]}
           </button>
         ))}
       </div>
 
       <p className="mb-4 text-xs leading-relaxed text-foreground-muted">
-        {surface.description} <span className="text-foreground-faint">点击图中任意位置可以设置初始点。</span>
+        {t.descById[surface.id] ?? surface.description}{" "}
+        <span className="text-foreground-faint">{t.clickHint}</span>
       </p>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -177,7 +264,7 @@ export function GradientDescentSimulator() {
             className="w-full cursor-crosshair rounded-lg border border-border"
             onClick={handleStartClick}
             role="img"
-            aria-label="损失曲面与梯度下降轨迹"
+            aria-label={t.svgLabel}
           >
             {grid.map((c, i) => (
               <rect key={i} x={c.x} y={c.y} width={c.w} height={c.h} fill={c.color} />
@@ -244,7 +331,7 @@ export function GradientDescentSimulator() {
         <div className="space-y-4">
           <div>
             <div className="mb-1.5 flex justify-between text-xs">
-              <span className="font-medium text-foreground-muted">学习率 η</span>
+              <span className="font-medium text-foreground-muted">{t.lr}</span>
               <span className="font-mono text-foreground">{lr}</span>
             </div>
             <input
@@ -259,7 +346,7 @@ export function GradientDescentSimulator() {
                 setPlaying(false);
                 setVisibleStep(numSteps);
               }}
-              aria-label="学习率"
+              aria-label={t.lrAria}
             />
             <div className="mt-1 flex gap-1.5">
               {[0.001, 0.01, 0.1, 0.5, 1.2].map((v) => (
@@ -284,7 +371,7 @@ export function GradientDescentSimulator() {
 
           <div>
             <div className="mb-1.5 flex justify-between text-xs">
-              <span className="font-medium text-foreground-muted">更新步数</span>
+              <span className="font-medium text-foreground-muted">{t.numSteps}</span>
               <span className="font-mono text-foreground">{numSteps}</span>
             </div>
             <input
@@ -300,13 +387,13 @@ export function GradientDescentSimulator() {
                 setVisibleStep(v);
                 setPlaying(false);
               }}
-              aria-label="更新步数"
+              aria-label={t.numSteps}
             />
           </div>
 
           <div>
             <div className="mb-1.5 flex justify-between text-xs">
-              <span className="font-medium text-foreground-muted">显示步进度</span>
+              <span className="font-medium text-foreground-muted">{t.progress}</span>
               <span className="font-mono text-foreground">
                 {Math.min(visibleStep, steps.length - 1)} / {steps.length - 1}
               </span>
@@ -322,7 +409,7 @@ export function GradientDescentSimulator() {
                 setVisibleStep(Number(e.target.value));
                 setPlaying(false);
               }}
-              aria-label="显示步进度"
+              aria-label={t.progress}
             />
           </div>
 
@@ -336,7 +423,7 @@ export function GradientDescentSimulator() {
               className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
             >
               {playing ? <Pause size={13} /> : <Play size={13} />}
-              {playing ? "暂停" : visibleStep >= steps.length - 1 ? "从头播放" : "播放"}
+              {playing ? t.pause : visibleStep >= steps.length - 1 ? t.replay : t.play}
             </button>
             <button
               type="button"
@@ -346,7 +433,7 @@ export function GradientDescentSimulator() {
               }}
               className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-foreground-muted hover:border-border-strong"
             >
-              <StepForward size={13} /> 单步
+              <StepForward size={13} /> {t.stepOnce}
             </button>
             <button
               type="button"
@@ -359,7 +446,7 @@ export function GradientDescentSimulator() {
               }}
               className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-foreground-muted hover:border-border-strong"
             >
-              <RotateCcw size={13} /> 重置
+              <RotateCcw size={13} /> {t.reset}
             </button>
           </div>
           {playing && (
@@ -372,25 +459,25 @@ export function GradientDescentSimulator() {
 
           {/* Metrics */}
           <div className="grid grid-cols-2 gap-2 text-xs">
-            <Metric label="当前步" value={current ? String(current.iter) : "—"} />
+            <Metric label={t.mCurStep} value={current ? String(current.iter) : "—"} />
             <Metric
-              label="损失 f(w₁,w₂)"
+              label={t.mLoss}
               value={current ? current.loss.toExponential(3) : "—"}
             />
             <Metric
-              label="w₁"
+              label={t.mW1}
               value={current ? current.w1.toFixed(4) : "—"}
             />
             <Metric
-              label="w₂"
+              label={t.mW2}
               value={current ? current.w2.toFixed(4) : "—"}
             />
             <Metric
-              label="‖∇f‖"
+              label={t.mGrad}
               value={current ? current.gradNorm.toExponential(3) : "—"}
             />
             <Metric
-              label="最终损失"
+              label={t.mFinalLoss}
               value={
                 steps.length > 0
                   ? steps[steps.length - 1].loss.toExponential(3)
@@ -402,12 +489,12 @@ export function GradientDescentSimulator() {
 
           {result.diverged && (
             <div className="rounded-md border border-danger/25 bg-danger-soft px-3 py-2 text-xs text-danger">
-              发散：学习率过大，损失超过数值上限，迭代已终止。
+              {t.diverged}
             </div>
           )}
 
           <div className="text-[11px] text-foreground-faint">
-            更新规则：w ← w − η∇f(w)，其中 ∇f = (∂f/∂w₁, ∂f/∂w₂)
+            {t.updateRule}
           </div>
         </div>
       </div>
@@ -415,7 +502,7 @@ export function GradientDescentSimulator() {
       {/* Loss curve */}
       <div className="mt-5">
         <div className="mb-1.5 text-xs font-medium text-foreground-muted">
-          损失曲线 L(t)（对数尺度不易看清时可用右侧悬停查看数值）
+          {t.lossCurveHeading}
         </div>
         <svg viewBox="0 0 460 120" className="w-full rounded-lg border border-border bg-surface-subtle">
           <polyline
@@ -428,7 +515,7 @@ export function GradientDescentSimulator() {
           <line x1="10" y1="110" x2="450" y2="110" stroke="#a1a1aa" strokeWidth="0.8" />
           <line x1="10" y1="10" x2="10" y2="110" stroke="#a1a1aa" strokeWidth="0.8" />
           <text x="450" y="120" fontSize="9" textAnchor="end" fill="#71717a">
-            迭代步
+            {t.iterAxis}
           </text>
           <text x="14" y="18" fontSize="9" fill="#71717a">
             loss

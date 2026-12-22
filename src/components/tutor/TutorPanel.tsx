@@ -18,6 +18,7 @@ import type {
 import { TUTOR_MODES } from "@/lib/tutor/prompt";
 import { streamViaBrowser, streamViaProxy } from "@/lib/tutor/client";
 import type { DirectLLMConfig } from "@/lib/tutor/types";
+import { useLocale } from "@/lib/i18n/provider";
 import { Send, Loader2, AlertCircle, Trash2, Plus, Sparkles } from "lucide-react";
 
 interface TutorPanelProps {
@@ -52,6 +53,7 @@ export function TutorPanel({
   compact = false,
   onMessagesChange,
 }: TutorPanelProps) {
+  const { locale, t } = useLocale();
   const [messages, setMessages] = useState<TutorMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -91,7 +93,7 @@ export function TutorPanel({
           setStatus({
             loaded: true,
             configured: false,
-            message: "无法检测 LLM 配置状态。",
+            message: undefined,
           });
       });
     return () => {
@@ -133,7 +135,7 @@ export function TutorPanel({
           context?.courseTitle ??
           existing?.title ??
           msgs.find((m) => m.role === "user")?.content.slice(0, 40) ??
-          "新对话",
+          t.tutor.newChat,
         context: existing?.context ?? context ?? {},
         messages: msgs,
         updatedAt: Date.now(),
@@ -141,7 +143,7 @@ export function TutorPanel({
       const updated = upsertConversation(conv);
       setHistoryList(updated);
     },
-    [context]
+    [context, t]
   );
 
   const sendMessage = useCallback(
@@ -153,7 +155,9 @@ export function TutorPanel({
       if (!status.configured) {
         setError(
           status.message ??
-            "AI Tutor 尚未配置 LLM API。请按页面提示配置 .env.local 后重启服务。"
+            (locale === "en"
+              ? "The AI Tutor has no LLM API configured yet. Follow the setup note and restart the server."
+              : t.tutor.notConfiguredTitle)
         );
         return;
       }
@@ -181,6 +185,7 @@ export function TutorPanel({
           content: m.content,
         })),
         mode,
+        locale,
         context: context
           ? { ...context, courseExcerpt: excerpt, selectedQuestion: content }
           : { selectedQuestion: content },
@@ -212,7 +217,11 @@ export function TutorPanel({
           if (assistantMsg.content) persist(finalMessages);
         } else {
           const message =
-            err instanceof Error ? err.message : "发生未知错误，请重试。";
+            err instanceof Error
+              ? err.message
+              : locale === "en"
+                ? "Something went wrong. Please try again."
+                : "发生未知错误，请重试。";
           setError(message);
           setMessages(nextMessages);
           onMessagesChange?.(nextMessages);
@@ -222,7 +231,7 @@ export function TutorPanel({
         abortRef.current = null;
       }
     },
-    [messages, streaming, status, context, courseExcerpt, persist, onMessagesChange]
+    [messages, streaming, status, context, courseExcerpt, persist, onMessagesChange, locale, t]
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -249,34 +258,39 @@ export function TutorPanel({
     <div className="flex h-full min-h-0 flex-col">
       {/* Header */}
       <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-        <Sparkles size={15} className="text-accent" />
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-accent">
+          <Sparkles size={15} />
+        </span>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold leading-tight">AI Tutor</div>
+          <div className="font-display text-sm font-semibold leading-tight">
+            {t.nav.tutor}
+          </div>
           {context?.courseTitle ? (
             <div className="truncate text-[11px] text-foreground-faint">
-              当前课程：{context.courseTitle}
-              {context.chapterTitle ? ` · ${context.chapterTitle}` : ""}
+              {t.workspace.tutorHere(
+                context.courseTitle,
+                context.chapterTitle ?? ""
+              )}
             </div>
           ) : (
-            <div className="text-[11px] text-foreground-faint">
-              自由提问机器学习问题
-            </div>
+            <div className="text-[11px] text-foreground-faint">{t.tutor.freeAsk}</div>
           )}
         </div>
         {!conversationId && (
           <button
             type="button"
             onClick={() => setShowHistory((v) => !v)}
-            className="rounded-md px-2 py-1 text-xs text-foreground-muted hover:bg-surface-subtle"
+            className="rounded-full px-2.5 py-1 text-xs text-foreground-muted hover:bg-surface-subtle"
           >
-            历史
+            {t.tutor.history}
           </button>
         )}
         <button
           type="button"
           onClick={handleClear}
-          title="清空当前对话"
-          className="rounded-md p-1.5 text-foreground-faint hover:bg-surface-subtle hover:text-danger"
+          title={t.tutor.clearChat}
+          aria-label={t.tutor.clearChat}
+          className="rounded-full p-1.5 text-foreground-faint hover:bg-surface-subtle hover:text-danger"
         >
           <Trash2 size={14} />
         </button>
@@ -288,9 +302,11 @@ export function TutorPanel({
           <div className="flex items-start gap-2">
             <AlertCircle size={14} className="mt-0.5 shrink-0 text-warning" />
             <div>
-              <p className="font-medium text-warning">LLM API 尚未配置</p>
+              <p className="font-medium text-warning">{t.tutor.notConfiguredTitle}</p>
               <p className="mt-1 text-foreground-muted">
-                在项目根目录创建 <code className="rounded bg-white/60 px-1">.env.local</code>，填入：
+                {t.tutor.notConfiguredLead}{" "}
+                <code className="rounded bg-white/60 px-1">.env.local</code>{" "}
+                {t.tutor.notConfiguredLead2}
               </p>
               <pre className="mt-1.5 overflow-x-auto rounded bg-white/70 p-2 font-mono text-[11px] leading-relaxed">
 {`LLM_API_KEY=sk-...
@@ -298,8 +314,9 @@ LLM_BASE_URL=https://api.openai.com/v1
 LLM_MODEL=gpt-4o-mini`}
               </pre>
               <p className="mt-1 text-foreground-muted">
-                保存后重启 <code className="rounded bg-white/60 px-1">npm run dev</code>。
-                支持任何 OpenAI 兼容接口（DeepSeek、OpenRouter、Ollama 等）。
+                {t.tutor.notConfiguredFooter}{" "}
+                <code className="rounded bg-white/60 px-1">npm run dev</code>
+                {t.tutor.notConfiguredFooter2}
               </p>
             </div>
           </div>
@@ -310,7 +327,7 @@ LLM_MODEL=gpt-4o-mini`}
       {showHistory && !conversationId && (
         <div className="thin-scroll max-h-44 overflow-y-auto border-b border-border bg-surface-subtle/50 px-3 py-2">
           {historyList.length === 0 && (
-            <p className="py-2 text-xs text-foreground-faint">还没有历史对话。</p>
+            <p className="py-2 text-xs text-foreground-faint">{t.tutor.historyEmpty}</p>
           )}
           {historyList.map((c) => (
             <div
@@ -347,9 +364,7 @@ LLM_MODEL=gpt-4o-mini`}
       >
         {messages.length === 0 && (
           <div className="rounded-lg border border-dashed border-border-strong/60 bg-surface-subtle/40 p-4 text-xs leading-relaxed text-foreground-muted">
-            {context
-              ? "我已读取当前课程与章节内容。你可以直接提问，或选择下方的讲解模式。"
-              : "问我任何机器学习问题：概念解释、公式推导、代码实现、科研应用……"}
+            {context ? t.tutor.emptyWithContext : t.tutor.emptyPlain}
           </div>
         )}
         {messages.map((m, idx) => {
@@ -375,7 +390,7 @@ LLM_MODEL=gpt-4o-mini`}
                     ) : streaming && isLast ? (
                       <span className="inline-flex items-center gap-2 text-xs text-foreground-faint">
                         <Loader2 size={13} className="animate-spin" />
-                        思考中…
+                        {t.tutor.thinking}
                       </span>
                     ) : null}
                     {streaming && isLast && m.content && (
@@ -385,7 +400,10 @@ LLM_MODEL=gpt-4o-mini`}
                 )}
                 {m.role === "user" && m.mode && (
                   <div className="mt-1 text-[10px] text-white/70">
-                    {TUTOR_MODES.find((x) => x.id === m.mode)?.labelZh}
+                    {(() => {
+                      const mm = TUTOR_MODES.find((x) => x.id === m.mode);
+                      return mm ? (locale === "en" ? mm.label : mm.labelZh) : "";
+                    })()}
                   </div>
                 )}
               </div>
@@ -440,7 +458,7 @@ LLM_MODEL=gpt-4o-mini`}
               }`}
               title={m.label}
             >
-              {m.labelZh}
+              {locale === "en" ? m.label : m.labelZh}
             </button>
           );
         })}
@@ -460,9 +478,7 @@ LLM_MODEL=gpt-4o-mini`}
             }}
             rows={compact ? 2 : 3}
             placeholder={
-              status.configured
-                ? "输入问题，Enter 发送，Shift+Enter 换行"
-                : "配置 LLM API 后即可提问"
+              status.configured ? t.tutor.placeholder : t.tutor.placeholderDisabled
             }
             className="max-h-32 min-h-[2.25rem] flex-1 resize-none bg-transparent px-1.5 py-1 text-sm outline-none placeholder:text-foreground-faint"
           />
@@ -470,7 +486,7 @@ LLM_MODEL=gpt-4o-mini`}
             type="submit"
             disabled={streaming || !input.trim() || !status.configured}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
-            aria-label="发送"
+            aria-label={t.tutor.send}
           >
             {streaming ? (
               <Loader2 size={15} className="animate-spin" />
@@ -482,8 +498,10 @@ LLM_MODEL=gpt-4o-mini`}
         {pendingMode && (
           <p className="mt-1.5 flex items-center gap-1 text-[11px] text-accent">
             <Plus size={11} />
-            下一条消息将以「
-            {TUTOR_MODES.find((m) => m.id === pendingMode)?.labelZh}」模式回答
+            {t.tutor.modeNote((() => {
+              const mm = TUTOR_MODES.find((m) => m.id === pendingMode);
+              return mm ? (locale === "en" ? mm.label : mm.labelZh) : "";
+            })())}
           </p>
         )}
       </form>

@@ -12,7 +12,10 @@ export default function LabPage() {
     <Suspense
       fallback={
         <div className="mx-auto max-w-7xl px-4 py-10 text-sm text-foreground-faint sm:px-6">
-          加载交互实验室…
+          <span className="inline-flex items-center gap-2">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
+            Lab · 交互实验室
+          </span>
         </div>
       }
     >

@@ -15,6 +15,7 @@ import {
   Link2,
   XCircle,
   RotateCcw,
+  Sparkles,
 } from "lucide-react";
 import type { Course, CourseSection, QuizQuestion } from "@/lib/types";
 import { MathMarkdown } from "@/components/MathMarkdown";
@@ -28,23 +29,33 @@ import {
 } from "@/lib/storage";
 import { MODULES, getNode } from "@/lib/knowledge";
 import { getCourse } from "@/content";
+import { useLocale } from "@/lib/i18n/provider";
+import {
+  localizedCourse,
+  localizedModule,
+  localizedNode,
+  localizedSection,
+  localizedSectionTitle,
+} from "@/lib/i18n/select";
+import type { UICopy } from "@/lib/i18n/ui";
+import type { Locale } from "@/lib/i18n/config";
 
-const KIND_META: Record<
+const KIND_ICONS: Record<
   CourseSection["kind"],
-  { label: string; icon: React.ComponentType<{ size?: number; className?: string }> }
+  React.ComponentType<{ size?: number; className?: string }>
 > = {
-  objectives: { label: "学习目标", icon: ListChecks },
-  motivation: { label: "Motivation", icon: Lightbulb },
-  intuition: { label: "Intuition", icon: BookOpen },
-  concepts: { label: "Core Concepts", icon: BookOpen },
-  math: { label: "Mathematics", icon: BookOpen },
-  visual: { label: "Visual Explanation", icon: BookOpen },
-  experiment: { label: "Interactive Experiment", icon: FlaskConical },
-  code: { label: "Python Implementation", icon: Code2 },
-  applications: { label: "Applications", icon: Lightbulb },
-  check: { label: "Knowledge Check", icon: ListChecks },
-  summary: { label: "Summary", icon: BookOpen },
-  related: { label: "Related", icon: Link2 },
+  objectives: ListChecks,
+  motivation: Lightbulb,
+  intuition: BookOpen,
+  concepts: BookOpen,
+  math: BookOpen,
+  visual: BookOpen,
+  experiment: FlaskConical,
+  code: Code2,
+  applications: Lightbulb,
+  check: ListChecks,
+  summary: BookOpen,
+  related: Link2,
 };
 
 export function LearningWorkspace({
@@ -54,6 +65,7 @@ export function LearningWorkspace({
   course: Course;
   initialSectionId?: string;
 }) {
+  const { locale, t } = useLocale();
   const [activeId, setActiveId] = useState<string>(
     initialSectionId ?? course.sections[0]?.id ?? ""
   );
@@ -64,7 +76,11 @@ export function LearningWorkspace({
     0,
     course.sections.findIndex((s) => s.id === activeId)
   );
-  const active = course.sections[activeIndex] ?? course.sections[0];
+  const rawActive = course.sections[activeIndex] ?? course.sections[0];
+  const active = useMemo(
+    () => localizedSection(rawActive, locale),
+    [rawActive, locale]
+  );
 
   const courseProgress = progress[course.slug];
   const completed = new Set(courseProgress?.completedSections ?? []);
@@ -86,60 +102,90 @@ export function LearningWorkspace({
   const prev = course.sections[activeIndex - 1];
   const next = course.sections[activeIndex + 1];
 
-  const module_ = MODULES.find((m) => m.id === course.moduleId);
+  const rawModule = MODULES.find((m) => m.id === course.moduleId);
+  const mod = rawModule ? localizedModule(rawModule, locale) : null;
+  const courseLoc = localizedCourse(course, locale);
+  const activeTitle = localizedSectionTitle(rawActive, locale, t.sectionKinds);
+
+  const tutorContext = {
+    courseSlug: course.slug,
+    courseTitle: courseLoc.name,
+    chapterId: active.id,
+    chapterTitle: activeTitle,
+    concept: activeTitle,
+    visualDescription:
+      active.kind === "experiment"
+        ? locale === "en"
+          ? `${activeTitle} interactive experiment — the learner can adjust parameters and watch the visualisation update in real time.`
+          : `${activeTitle} 交互实验，用户可以调整参数并实时观察可视化变化。`
+        : undefined,
+  };
+
+  const tutorSuggestions =
+    locale === "en"
+      ? [
+          "What does each part of this formula mean?",
+          "Can you explain this with an intuitive analogy?",
+          "How does this connect to what came before?",
+        ]
+      : [
+          "这个公式的每一部分是什么意思？",
+          "能不能用一个直觉类比解释？",
+          "这和前面学的内容有什么联系？",
+        ];
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6">
+    <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
       {/* Breadcrumb */}
       <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-foreground-faint">
-        <Link href="/courses" className="hover:text-foreground">
-          课程
+        <Link href="/courses" className="transition-colors hover:text-accent">
+          {t.nav.courses}
         </Link>
         <span>/</span>
-        <span>{module_?.titleZh}</span>
+        <span>{mod?.name}</span>
         <span>/</span>
-        <span className="text-foreground-muted">{course.titleZh}</span>
+        <span className="text-foreground-muted">{courseLoc.name}</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[240px_minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[250px_minmax(0,1fr)_360px]">
         {/* Left: course nav */}
         <aside className="hidden lg:block">
-          <div className="sticky top-[72px] max-h-[calc(100vh-96px)] overflow-y-auto pr-1 thin-scroll">
-            <div className="mb-3 rounded-lg border border-border bg-surface p-3">
-              <div className="text-[11px] font-medium text-foreground-faint">
-                {course.titleZh}
+          <div className="thin-scroll sticky top-[80px] max-h-[calc(100vh-104px)] overflow-y-auto pr-1">
+            <div className="vml-card mb-3 p-3.5">
+              <div className="text-[11px] font-medium" style={{ color: course.accent }}>
+                {mod?.name}
               </div>
-              <div className="mt-0.5 text-sm font-semibold leading-snug">
-                {course.title}
+              <div className="font-display mt-0.5 text-sm font-semibold leading-snug">
+                {courseLoc.name}
               </div>
-              <div className="mt-2.5">
+              <div className="mt-3">
                 <div className="mb-1 flex justify-between text-[11px] text-foreground-faint">
-                  <span>学习进度</span>
+                  <span>{t.workspace.progress}</span>
                   <span>
                     {completedCount}/{total}
                   </span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-surface-subtle">
                   <div
-                    className="h-full rounded-full bg-accent transition-all"
+                    className="h-full rounded-full bg-accent transition-all duration-500"
                     style={{ width: `${(completedCount / Math.max(total, 1)) * 100}%` }}
                   />
                 </div>
               </div>
             </div>
 
-            <nav aria-label="章节目录" className="space-y-0.5">
+            <nav aria-label={t.workspace.tocAria} className="space-y-0.5">
               {course.sections.map((s, idx) => {
                 const isActive = s.id === active.id;
                 const isDone = completed.has(s.id);
-                const Icon = KIND_META[s.kind].icon;
-                const label = s.title.split("·")[0].trim();
+                const Icon = KIND_ICONS[s.kind];
+                const label = localizedSectionTitle(s, locale, t.sectionKinds);
                 return (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => goTo(s.id)}
-                    className={`flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors ${
+                    className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors ${
                       isActive
                         ? "bg-accent-soft font-medium text-accent"
                         : "text-foreground-muted hover:bg-surface-subtle"
@@ -161,9 +207,9 @@ export function LearningWorkspace({
 
             {/* prerequisites */}
             {course.prerequisites.length > 0 && (
-              <div className="mt-3 rounded-lg border border-border bg-surface p-3">
+              <div className="vml-card mt-3 p-3">
                 <div className="mb-1.5 text-[11px] font-medium text-foreground-faint">
-                  先修建议
+                  {t.workspace.prereqTitle}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {course.prerequisites.map((p) => {
@@ -173,9 +219,9 @@ export function LearningWorkspace({
                         <Link
                           key={p}
                           href={`/courses/${p}`}
-                          className="rounded border border-border px-2 py-0.5 text-[11px] text-foreground-muted hover:border-accent/40 hover:text-accent"
+                          className="rounded-full border border-border px-2.5 py-0.5 text-[11px] text-foreground-muted transition-colors hover:border-accent/40 hover:text-accent"
                         >
-                          {pre.titleZh}
+                          {localizedCourse(pre, locale).name}
                         </Link>
                       );
                     }
@@ -183,9 +229,9 @@ export function LearningWorkspace({
                     return (
                       <span
                         key={p}
-                        className="rounded border border-border px-2 py-0.5 text-[11px] text-foreground-faint"
+                        className="rounded-full border border-border px-2.5 py-0.5 text-[11px] text-foreground-faint"
                       >
-                        {node?.titleZh ?? p}
+                        {node ? localizedNode(node, locale).name : p}
                       </span>
                     );
                   })}
@@ -197,7 +243,7 @@ export function LearningWorkspace({
 
         {/* Center: content */}
         <article className="min-w-0">
-          <div className="rounded-xl border border-border bg-surface p-5 sm:p-7">
+          <div className="vml-card p-5 sm:p-8">
             {/* Section tabs for mobile */}
             <div className="mb-5 flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
               {course.sections.map((s, idx) => (
@@ -205,7 +251,7 @@ export function LearningWorkspace({
                   key={s.id}
                   type="button"
                   onClick={() => goTo(s.id)}
-                  className={`shrink-0 rounded-md border px-2.5 py-1 text-[11px] ${
+                  className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] ${
                     s.id === active.id
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-border text-foreground-muted"
@@ -216,25 +262,30 @@ export function LearningWorkspace({
               ))}
             </div>
 
-            <div className="mb-4 flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-foreground-faint">
-              <span>{KIND_META[active.kind].label}</span>
-              <span>·</span>
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-foreground-faint">
+              <span className="rounded-full bg-accent-soft px-2.5 py-0.5 normal-case text-accent">
+                {t.sectionKinds[active.kind]}
+              </span>
               <span>
-                {activeIndex + 1} / {total}
+                {t.workspace.chapterOf(activeIndex + 1, total)}
               </span>
             </div>
-            <h1 className="mb-5 text-xl font-semibold tracking-tight sm:text-2xl">
-              {active.title}
+            <h1 className="font-display mb-6 text-2xl font-semibold tracking-tight sm:text-[28px]">
+              {activeTitle}
             </h1>
 
             {/* Body */}
-            {active.markdown && <MathMarkdown>{active.markdown}</MathMarkdown>}
+            {active.markdown && (
+              <div key={locale} className="vml-fade-in">
+                <MathMarkdown>{active.markdown}</MathMarkdown>
+              </div>
+            )}
 
             {active.items && (
-              <div className="space-y-2.5">
+              <div key={locale} className="vml-fade-in space-y-3">
                 {active.items.map((item, i) => (
-                  <div key={i} className="flex gap-2.5">
-                    <div className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                  <div key={i} className="flex gap-3">
+                    <div className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
                     <div className="min-w-0 flex-1">
                       <MathMarkdown>{item}</MathMarkdown>
                     </div>
@@ -263,21 +314,27 @@ export function LearningWorkspace({
                 {active.relatedCourses.map((slug) => {
                   const c = getCourse(slug);
                   if (!c) return null;
+                  const cLoc = localizedCourse(c, locale);
                   return (
                     <Link
                       key={slug}
                       href={`/courses/${slug}`}
-                      className="group flex items-center justify-between rounded-lg border border-border bg-surface-subtle/40 px-4 py-3 transition-colors hover:border-accent/40 hover:bg-accent-soft"
+                      className="vml-card vml-card-hover group flex items-center justify-between px-4 py-3"
                     >
                       <div>
-                        <div className="text-[11px] text-foreground-faint">
-                          {c.titleZh}
-                        </div>
+                        {locale === "zh" && (
+                          <div className="text-[11px] text-foreground-faint">
+                            {c.titleZh}
+                          </div>
+                        )}
                         <div className="text-sm font-medium group-hover:text-accent">
-                          {c.title}
+                          {cLoc.name}
                         </div>
                       </div>
-                      <ArrowRight size={15} className="text-foreground-faint group-hover:text-accent" />
+                      <ArrowRight
+                        size={15}
+                        className="text-foreground-faint group-hover:text-accent"
+                      />
                     </Link>
                   );
                 })}
@@ -287,19 +344,20 @@ export function LearningWorkspace({
             {active.kind === "related" && active.relatedNodes && (
               <div className="mt-5">
                 <div className="mb-2 text-xs font-medium text-foreground-muted">
-                  相关知识点
+                  {t.workspace.relatedNodes}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {active.relatedNodes.map((nid) => {
                     const n = getNode(nid);
                     if (!n) return null;
+                    const nLoc = localizedNode(n, locale);
                     return (
                       <span
                         key={nid}
                         className="rounded-full border border-border bg-surface-subtle px-2.5 py-1 text-[11px] text-foreground-muted"
-                        title={n.summary}
+                        title={nLoc.desc}
                       >
-                        {n.titleZh} · {n.title}
+                        {nLoc.name}
                       </span>
                     );
                   })}
@@ -312,87 +370,78 @@ export function LearningWorkspace({
               <button
                 type="button"
                 onClick={completeCurrent}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                   completed.has(active.id)
                     ? "bg-success-soft text-success"
                     : "border border-border text-foreground-muted hover:border-border-strong"
                 }`}
               >
                 <CheckCircle2 size={13} />
-                {completed.has(active.id) ? "本节已完成" : "标记本节为已完成"}
+                {completed.has(active.id) ? t.workspace.markedDone : t.workspace.markDone}
               </button>
               <div className="flex gap-2">
                 {prev && (
                   <button
                     type="button"
                     onClick={() => goTo(prev.id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs text-foreground-muted hover:border-border-strong"
+                    className="inline-flex items-center gap-1 rounded-full border border-border px-3.5 py-1.5 text-xs text-foreground-muted transition-colors hover:border-border-strong hover:text-foreground"
                   >
-                    <ArrowLeft size={13} /> 上一节
+                    <ArrowLeft size={13} /> {t.workspace.prev}
                   </button>
                 )}
                 {next && (
                   <button
                     type="button"
                     onClick={() => goTo(next.id)}
-                    className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
+                    className="vml-pill vml-pill-primary px-4 py-1.5 text-xs"
                   >
-                    下一节 <ArrowRight size={13} />
+                    {t.workspace.next} <ArrowRight size={13} />
                   </button>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Course footer nav to other courses */}
+          {/* Course footer nav */}
           <div className="mt-4 flex items-center justify-between text-xs text-foreground-faint">
-            <Link href="/courses" className="hover:text-foreground">
-              ← 返回全部课程
+            <Link href="/courses" className="transition-colors hover:text-accent">
+              ← {t.common.backToCourses}
             </Link>
-            <Link href="/lab" className="hover:text-foreground">
-              前往交互实验室 →
+            <Link href="/lab" className="transition-colors hover:text-accent">
+              {t.common.toLab} →
             </Link>
           </div>
         </article>
 
         {/* Right: AI Tutor (desktop) */}
         <aside className="hidden lg:block">
-          <div className="sticky top-[72px] h-[calc(100vh-96px)] overflow-hidden rounded-xl border border-border bg-surface">
+          <div className="sticky top-[80px] h-[calc(100vh-104px)] overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-sm)]">
             <TutorPanel
               compact
               conversationId={`course-${course.slug}`}
-              context={{
-                courseSlug: course.slug,
-                courseTitle: course.titleZh,
-                chapterId: active.id,
-                chapterTitle: active.title,
-                concept: active.title,
-                visualDescription:
-                  active.kind === "experiment"
-                    ? `${active.title} 交互实验，用户可以调整参数并实时观察可视化变化。`
-                    : undefined,
-              }}
+              context={tutorContext}
               courseExcerpt={buildExcerpt(active)}
-              suggestions={[
-                "这个公式的每一部分是什么意思？",
-                "能不能用一个直觉类比解释？",
-                "这和前面学的内容有什么联系？",
-              ]}
+              suggestions={tutorSuggestions}
             />
           </div>
         </aside>
       </div>
 
       {/* Mobile tutor floating button */}
-      <button
-        type="button"
-        onClick={() => setTutorOpenMobile(true)}
-        className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-lg lg:hidden"
-      >
-        AI Tutor
-      </button>
+      <div className="fixed bottom-5 right-5 z-30 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setTutorOpenMobile(true)}
+          className="vml-pill vml-pill-primary px-4 py-2.5 text-sm shadow-[var(--shadow-lg)]"
+        >
+          <Sparkles size={15} /> {t.workspace.openTutor}
+        </button>
+      </div>
       {tutorOpenMobile && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-black/30 lg:hidden" onClick={() => setTutorOpenMobile(false)}>
+        <div
+          className="fixed inset-0 z-40 flex justify-end bg-black/30 lg:hidden"
+          onClick={() => setTutorOpenMobile(false)}
+        >
           <div
             className="flex h-full w-full max-w-md flex-col bg-surface"
             onClick={(e) => e.stopPropagation()}
@@ -400,13 +449,9 @@ export function LearningWorkspace({
             <TutorPanel
               compact
               conversationId={`course-${course.slug}`}
-              context={{
-                courseSlug: course.slug,
-                courseTitle: course.titleZh,
-                chapterId: active.id,
-                chapterTitle: active.title,
-              }}
+              context={tutorContext}
               courseExcerpt={buildExcerpt(active)}
+              suggestions={tutorSuggestions}
             />
           </div>
         </div>
@@ -429,6 +474,7 @@ function Quiz({
   quiz: QuizQuestion[];
   onResult: (correct: number, total: number) => void;
 }) {
+  const { t }: { t: UICopy } = { t: useLocale().t };
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [submitted, setSubmitted] = useState(false);
 
@@ -454,64 +500,68 @@ function Quiz({
 
   return (
     <div className="space-y-6">
-      {quiz.map((q, qi) => (
-        <div key={q.id} className="rounded-lg border border-border bg-surface-subtle/30 p-4">
-          <div className="mb-3 flex items-start gap-2 text-sm font-medium">
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent">
-              {qi + 1}
-            </span>
-            <span>{q.question}</span>
-          </div>
-          <div className="space-y-1.5">
-            {q.options.map((opt, oi) => {
-              const chosen = answers[q.id] === oi;
-              const isCorrect = oi === q.correctIndex;
-              let cls =
-                "border-border bg-surface hover:border-border-strong text-foreground";
-              if (submitted) {
-                if (isCorrect) cls = "border-success/50 bg-success-soft text-foreground";
-                else if (chosen) cls = "border-danger/40 bg-danger-soft text-foreground";
-                else cls = "border-border bg-surface text-foreground-faint";
-              } else if (chosen) {
-                cls = "border-accent bg-accent-soft text-foreground";
-              }
-              return (
-                <button
-                  key={oi}
-                  type="button"
-                  disabled={submitted}
-                  onClick={() => setAnswers((a) => ({ ...a, [q.id]: oi }))}
-                  className={`flex w-full items-start gap-2.5 rounded-md border px-3 py-2 text-left text-sm transition-colors ${cls}`}
-                >
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current text-[10px]">
-                    {String.fromCharCode(65 + oi)}
-                  </span>
-                  <span className="flex-1">{opt}</span>
-                </button>
-              );
-            })}
-          </div>
-          {submitted && (
-            <div
-              className={`mt-3 flex items-start gap-2 rounded-md px-3 py-2 text-xs leading-relaxed ${
-                answers[q.id] === q.correctIndex
-                  ? "bg-success-soft text-success"
-                  : "bg-danger-soft text-danger"
-              }`}
-            >
-              {answers[q.id] === q.correctIndex ? (
-                <CheckCircle2 size={14} className="mt-0.5 shrink-0" />
-              ) : (
-                <XCircle size={14} className="mt-0.5 shrink-0" />
-              )}
-              <span className="text-foreground">
-                {answers[q.id] === q.correctIndex ? "回答正确。" : "回答错误。"}
-                {q.explanation}
+      {quiz.map((q, qi) => {
+        const isRight = answers[q.id] === q.correctIndex;
+        return (
+          <div
+            key={q.id}
+            className="rounded-2xl border border-border bg-surface-subtle/30 p-4"
+          >
+            <div className="mb-3 flex items-start gap-2 text-sm font-medium">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent">
+                {qi + 1}
               </span>
+              <span>{q.question}</span>
             </div>
-          )}
-        </div>
-      ))}
+            <div className="space-y-1.5">
+              {q.options.map((opt, oi) => {
+                const chosen = answers[q.id] === oi;
+                const isCorrect = oi === q.correctIndex;
+                let cls =
+                  "border-border bg-surface hover:border-border-strong text-foreground";
+                if (submitted) {
+                  if (isCorrect) cls = "border-success/50 bg-success-soft text-foreground";
+                  else if (chosen) cls = "border-danger/40 bg-danger-soft text-foreground";
+                  else cls = "border-border bg-surface text-foreground-faint";
+                } else if (chosen) {
+                  cls = "border-accent bg-accent-soft text-foreground";
+                }
+                return (
+                  <button
+                    key={oi}
+                    type="button"
+                    disabled={submitted}
+                    onClick={() => setAnswers((a) => ({ ...a, [q.id]: oi }))}
+                    className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-left text-sm transition-colors ${cls}`}
+                  >
+                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current text-[10px]">
+                      {String.fromCharCode(65 + oi)}
+                    </span>
+                    <span className="flex-1">{opt}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {submitted && (
+              <div
+                className={`mt-3 flex items-start gap-2 rounded-xl px-3 py-2 text-xs leading-relaxed ${
+                  isRight ? "bg-success-soft text-success" : "bg-danger-soft text-danger"
+                }`}
+              >
+                {isRight ? (
+                  <CheckCircle2 size={14} className="mt-0.5 shrink-0" />
+                ) : (
+                  <XCircle size={14} className="mt-0.5 shrink-0" />
+                )}
+                <span className="text-foreground">
+                  {isRight ? `${t.workspace.correct}. ` : `${t.workspace.wrong}. `}
+                  {q.explanation}
+                </span>
+              </div>
+            )}
+          </div>
+        );
+      })}
 
       <div className="flex flex-wrap items-center gap-3">
         {!submitted ? (
@@ -519,30 +569,31 @@ function Quiz({
             type="button"
             disabled={!allAnswered}
             onClick={submit}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+            className="vml-pill vml-pill-primary px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
           >
-            提交答案
+            {t.workspace.submit}
           </button>
         ) : (
           <>
-            <div className="text-sm font-medium">
-              得分：{correct} / {quiz.length}
+            <div className="font-display text-sm font-semibold">
+              {t.workspace.score(correct, quiz.length)}
             </div>
             <button
               type="button"
               onClick={retry}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-foreground-muted hover:border-border-strong"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs text-foreground-muted hover:border-border-strong"
             >
-              <RotateCcw size={13} /> 重新作答
+              <RotateCcw size={13} /> {t.workspace.resetAnswers}
             </button>
           </>
         )}
         {!allAnswered && !submitted && (
-          <span className="text-xs text-foreground-faint">
-            还有题目未作答
-          </span>
+          <span className="text-xs text-foreground-faint">{t.workspace.notAnswered}</span>
         )}
       </div>
     </div>
   );
 }
+
+/* re-export for any external type consumers */
+export type { Locale };

@@ -7,8 +7,11 @@ export const cnnCourse: Course = {
   title: "Convolutional Neural Network",
   titleZh: "卷积神经网络",
   tagline: "用局部感受野与权值共享提取图像的空间特征",
+  taglineEn: "Extract spatial features from images with local receptive fields and weight sharing",
   description:
     "理解卷积如何用一个小窗口扫描整张图像提取特征，感受野、步幅、填充、池化如何塑造特征图，以及为什么这种结构特别适合图像。",
+  descriptionEn:
+    "Understand how convolution slides a small window over an image to extract features, how receptive fields, stride, padding and pooling shape the feature maps, and why this architecture suits images so well.",
   difficulty: "intermediate",
   estimatedMinutes: 35,
   nodeIds: ["arch-cnn"],
@@ -27,6 +30,12 @@ export const cnnCourse: Course = {
         "掌握输出特征图尺寸公式 $H_{out} = \\lfloor (H - K + 2P)/S \\rfloor + 1$。",
         "理解池化、感受野与多层堆叠如何逐级提取从边缘到语义的层级特征。",
       ],
+      itemsEn: [
+        "Understand the mathematical definition of the convolution operation and compute the output of a given kernel on a small input patch.",
+        "Explain why local connectivity and weight sharing fit images better than fully connected layers.",
+        "Master the output feature-map size formula $H_{out} = \\lfloor (H - K + 2P)/S \\rfloor + 1$.",
+        "Understand how pooling, receptive fields and stacked layers progressively extract hierarchical features, from edges to semantics.",
+      ],
     },
     {
       id: "motivation",
@@ -40,6 +49,14 @@ export const cnnCourse: Course = {
 2. **平移不变性 / 权值共享（weight sharing）**：同一个卷积核（例如「竖直边缘检测器」）扫过整张图像，左上角的边缘和右下角的边缘用**同一组参数**检测。同一个特征无论出现在哪里都应被识别。
 
 结果：参数量大幅减少（一个 $3\\times3$ 卷积核只有 9 个权重加 1 个偏置，不受图像尺寸影响），且对平移更鲁棒。自 2012 年 AlexNet 在 ImageNet 上一战成名以来，CNN 成为计算机视觉的基石，也被广泛用于生物医学成像、蛋白质结构图、分子性质预测等领域。`,
+      markdownEn: `Flatten a $224 \\times 224 \\times 3$ color image into a vector and feed a fully connected network, and the input layer alone has 150,000 neurons; just **150 million parameters** are needed for a first hidden layer of 1000 units — the compute explodes, and the spatial layout of the pixels is thrown away entirely.
+
+Images carry two strong priors, and CNNs encode both directly into their structure:
+
+1. **Locality**: neighbouring pixels are tightly related. Features such as edges and textures depend only on a small patch, so no neuron needs to see the whole image.
+2. **Translation invariance / weight sharing**: one kernel (say, a "vertical edge detector") slides over the whole image; an edge in the top-left and an edge in the bottom-right are detected with **the same parameters**. A feature should be recognised wherever it appears.
+
+The result: far fewer parameters (a $3\\times3$ kernel has just 9 weights plus 1 bias, independent of image size) and much greater robustness to translation. Since AlexNet's breakthrough on ImageNet in 2012, CNNs have been the cornerstone of computer vision, and they are widely used in biomedical imaging, protein structure maps, molecular property prediction, and more.`,
     },
     {
       id: "intuition",
@@ -56,6 +73,17 @@ export const cnnCourse: Course = {
 **层级结构**：第一层卷积核学到的是边缘、角点、色块；第二层能在边缘的基础上组合出纹理与简单形状；更深层组合成物体部件乃至整个物体。**局部感受野逐层叠加 → 全局理解**。
 
 **池化的作用**：在一个小范围内取最大值或平均值，让特征图变小、保留最强的响应，从而获得轻微的平移不变性并减少计算量。`,
+      markdownEn: `Think of convolution as sliding a **small magnifying glass (the kernel)** over the image, from top-left to bottom-right:
+
+- At each position, the window under the glass is multiplied **elementwise with the kernel and summed**, producing one number in the output feature map;
+- The kernel weights are learned: a kernel that detects vertical edges, one that detects horizontal edges, one that responds to a particular colour... all emerge automatically during training;
+- Running many different kernels over the same image yields many feature maps, each describing where a certain pattern occurs.
+
+**Intuitive analogy**: a kernel is like a "stamp imprinted with a specific texture" — at every local position it answers "how much does this patch look like my pattern?". The resulting feature map is a response heatmap of that stamp over the whole image.
+
+**Hierarchical structure**: first-layer kernels learn edges, corners, and colour blobs; the second layer composes textures and simple shapes out of edges; deeper layers assemble object parts and eventually whole objects. **Local receptive fields stack up layer by layer → global understanding**.
+
+**What pooling does**: take the maximum or average over a small region, shrinking the feature map while keeping the strongest responses — this yields mild translation invariance and cuts computation.`,
     },
     {
       id: "concepts",
@@ -69,6 +97,15 @@ export const cnnCourse: Course = {
         "**通道（Channel）**：每个卷积核输出一个通道的特征图；多个核并行产生多通道。",
         "**池化（Pooling）**：最大池化 / 平均池化，在局部窗口内聚合，降采样并提供平移不变性。",
         "**现代变体**：$1\\times1$ 卷积（信道混合与升降维）、深度可分离卷积（MobileNet 高效结构）、残差连接（ResNet 训练很深的网络）。",
+      ],
+      itemsEn: [
+        "**Kernel / Filter**: a small weight matrix of size $K_h \\times K_w$ that slides over the input, computing a weighted sum plus a bias.",
+        "**Stride**: the number of pixels the kernel moves per step; a larger stride gives a smaller feature map.",
+        "**Padding**: zero-padding (same padding) or mirroring the border to control the output size and stop edge information from vanishing too fast.",
+        "**Receptive Field**: the input region that a single unit in the output feature map can see; it grows as convolution layers stack up.",
+        "**Channel**: each kernel produces one feature map channel; many kernels in parallel produce many channels.",
+        "**Pooling**: max pooling / average pooling aggregates within a local window, downsampling and providing translation invariance.",
+        "**Modern variants**: $1\\times1$ convolution (channel mixing, up/down-projection), depthwise separable convolution (the efficient MobileNet design), residual connections (ResNet, for training very deep networks).",
       ],
     },
     {
@@ -116,6 +153,47 @@ $$H_{out} = \\left\\lfloor \\frac{H + 2P - K}{S} \\right\\rfloor + 1$$
 $$r_l = r_{l-1} + (K_l - 1)\\cdot j_{l-1}, \\qquad j_l = j_{l-1} \\cdot S_l$$
 
 因此多层小核（如连续 $3\\times3$）可以以更少参数达到与大核相同的感受野（两次 $3\\times3$ 的感受野是 $5\\times5$，但参数 $18C^2$ 对 $25C^2$，且多了一次非线性）。这是 VGG 等网络的核心观测。`,
+      markdownEn: `### 1. Cross-correlation vs convolution
+
+What deep learning frameworks call "convolution" is actually **cross-correlation**: for input $X$ and kernel $W$, the output is
+
+$$(X * W)[i, j] = \\sum_{m=0}^{K_h-1} \\sum_{n=0}^{K_w-1} X[i\\cdot S + m,\\; j\\cdot S + n] \\cdot W[m, n] + b$$
+
+(Signal processing's strict convolution flips the kernel first, but the two are equivalent for learned weights, so frameworks universally use cross-correlation.)
+
+For multi-channel input $X \\in \\mathbb{R}^{C_{in} \\times H \\times W}$ and kernel $W \\in \\mathbb{R}^{C_{in} \\times K_h \\times K_w}$, the output is a 2D feature map summed over $C_{in}$; using $C_{out}$ kernels gives $C_{out}$ feature maps.
+
+### 2. Output size formula
+
+With input height $H$, kernel size $K$, padding $P$ and stride $S$, the output height is:
+
+$$H_{out} = \\left\\lfloor \\frac{H + 2P - K}{S} \\right\\rfloor + 1$$
+
+**Example**: $H = 5, K = 3, P = 1, S = 1$ ⇒ $H_{out} = \\lfloor (5+2-3)/1\\rfloor + 1 = 5$ — "same padding" keeps the size unchanged. With $S = 2$, $H_{out} = 3$ (floor division).
+
+### 3. Parameter count comparison
+
+- **Convolution layer** ($C_{in} \\to C_{out}$, kernel $K\\times K$): $C_{out} \\cdot (C_{in} \\cdot K^2 + 1)$ parameters — **independent of feature-map size**.
+- **Fully connected layer** ($N$ inputs to $M$ outputs): $N \\cdot M + M$ parameters, exploding linearly with $N$.
+
+For example, a $3\\times3$ convolution taking 3 channels to 64 channels: $64\\times(3\\times9+1) = 1792$ parameters — orders of magnitude fewer than a fully connected layer.
+
+### 4. Backpropagation still applies
+
+A convolution layer is just a linear operation (convolution) plus an elementwise activation, and can be written as a sparse Toeplitz matrix multiplication. Gradients:
+
+- Gradient w.r.t. the kernel $W$: $\\frac{\\partial L}{\\partial W[m,n]} = \\sum_{i,j} \\frac{\\partial L}{\\partial Y[i,j]}\\cdot X[iC+m, jC+n]$ (a convolution of the input with the output gradients);
+- Gradient w.r.t. the input $X$: $\\frac{\\partial L}{\\partial X}$ comes from a "transposed convolution" of the output gradients with the **flipped kernel**.
+
+All gradients are implemented efficiently with matrix operations (transposed convolution / matmul), reusing the backpropagation framework from the previous course.
+
+### 5. Receptive-field recursion
+
+For layer $l$ with receptive field size $r_l$ and jump stride $j_l$:
+
+$$r_l = r_{l-1} + (K_l - 1)\\cdot j_{l-1}, \\qquad j_l = j_{l-1} \\cdot S_l$$
+
+So stacks of small kernels (e.g. consecutive $3\\times3$) reach the same receptive field as one big kernel with fewer parameters (two $3\\times3$ layers give a $5\\times5$ receptive field, with $18C^2$ parameters vs $25C^2$, plus an extra nonlinearity). This is the core observation behind networks like VGG.`,
     },
     {
       id: "visual",
@@ -132,6 +210,17 @@ $$r_l = r_{l-1} + (K_l - 1)\\cdot j_{l-1}, \\qquad j_l = j_{l-1} \\cdot S_l$$
 - 竖直边缘核（左右差分）对竖直方向的明暗分界线响应最强；
 - 核是**同一个**权重扫过所有位置——这正是「权值共享」的含义；
 - 把窗口逐格移动，特征图就一格一格被「算出来」。`,
+      markdownEn: `The CNN Convolution Explorer below visualises the convolution process:
+
+- **Left input grid**: a hand-built small grayscale image (patterns such as edges, corners, checkerboards, dots).
+- **Kernel**: switch between preset kernels (vertical/horizontal/diagonal edges, Laplacian, etc.) or edit each weight directly and watch the response change.
+- **Right feature map**: each cell's colour encodes the response strength between the window at that position and the kernel — brighter means a better "match".
+- Change stride and padding and see how the output size follows the formula $H_{out} = \\lfloor(H + 2P - K)/S\\rfloor + 1$.
+
+**Pay special attention to**:
+- The vertical-edge kernel (a left-right difference) responds most strongly to vertical light/dark boundaries;
+- The kernel is **one single set** of weights sweeping every position — that is exactly what "weight sharing" means;
+- Move the window cell by cell and the feature map is "computed" cell by cell.`,
     },
     {
       id: "experiment",
@@ -140,6 +229,8 @@ $$r_l = r_{l-1} + (K_l - 1)\\cdot j_{l-1}, \\qquad j_l = j_{l-1} \\cdot S_l$$
       widget: "cnn-explorer",
       markdown:
         "打开 CNN Convolution Explorer：选择不同图案与卷积核，观察特征图的变化；尝试编辑核权重，预测输出后再验证；最后切换「最大池化」视图体验降采样效果。",
+      markdownEn:
+        "Open the CNN Convolution Explorer: pick different patterns and kernels and watch the feature map change; try editing the kernel weights, predict the output, then check yourself; finally switch to the max-pooling view to feel what downsampling does.",
     },
     {
       id: "code",
@@ -188,6 +279,49 @@ print(np.round(feature, 1))
 \`\`\`
 
 > 实际网络常用 $3\\times3$ 小核 + ReLU + 最大池化 的重复单元（VGG 风格），并用残差连接（ResNet）训练很深的网络。`,
+      markdownEn: `A simple 2D convolution (cross-correlation) in NumPy, followed by the equivalent PyTorch formulation:
+
+\`\`\`python
+import numpy as np
+
+def conv2d(image, kernel, padding=0, stride=1):
+    """image: (H, W)  a 2D single-channel image; kernel: (K, K)"""
+    if padding > 0:
+        image = np.pad(image, padding, mode="constant")
+    H, W = image.shape
+    K = kernel.shape[0]
+    out_h = (H - K) // stride + 1
+    out_w = (W - K) // stride + 1
+    out = np.zeros((out_h, out_w))
+    for i in range(out_h):
+        for j in range(out_w):
+            window = image[i*stride:i*stride+K, j*stride:j*stride+K]
+            out[i, j] = np.sum(window * kernel)   # elementwise multiply, then sum
+    return out
+
+# A vertical edge in a 5x5 image
+img = np.array([
+    [0, 0, 1, 1, 1],
+    [0, 0, 1, 1, 1],
+    [0, 0, 1, 1, 1],
+    [0, 0, 1, 1, 1],
+    [0, 0, 1, 1, 1],
+], dtype=float)
+
+# Vertical edge detection kernel (Sobel)
+kx = np.array([[-1, 0, 1],
+               [-2, 0, 2],
+               [-1, 0, 1]], dtype=float)
+
+feature = conv2d(img, kx, padding=1)
+print(np.round(feature, 1))
+# Strongest response near the column where the vertical boundary lies
+
+# PyTorch equivalent: conv = nn.Conv2d(1, 1, kernel_size=3, padding=1)
+# The kernel weights are nn.Parameter, learned automatically during training
+\`\`\`
+
+> Real networks often repeat the unit $3\\times3$ small kernel + ReLU + max pooling (VGG style), and use residual connections (ResNet) to train very deep networks.`,
     },
     {
       id: "applications",
@@ -199,6 +333,12 @@ print(np.round(feature, 1))
 - **工业视觉**：缺陷检测、OCR、安防监控、自动驾驶感知中的目标检测与语义分割。
 - **科学图像**：天文图像分类、显微镜图像中的细胞计数与表型分类、冷冻电镜密度图分析。
 - **效率演进**：深度可分离卷积（MobileNet）、神经架构搜索（NAS）使 CNN 能运行在移动设备上。`,
+      markdownEn: `- **Medical imaging**: lesion detection and segmentation in CT/MRI/pathology slides (U-Net and friends) — one of the most mature clinical AI deployments.
+- **Bioinformatics**: 1D convolutions for motif recognition in DNA sequences and feature extraction from protein sequences.
+- **Molecules and materials**: equivariant convolution / SchNet and other graph convolutional networks predict properties from atomic coordinates, serving molecular design and drug discovery.
+- **Industrial vision**: defect detection, OCR, surveillance, and the object detection and semantic segmentation behind autonomous driving perception.
+- **Scientific imagery**: astronomical image classification, cell counting and phenotyping in microscopy images, cryo-EM density map analysis.
+- **Efficiency advances**: depthwise separable convolution (MobileNet) and neural architecture search (NAS) let CNNs run on mobile devices.`,
     },
     {
       id: "check",
@@ -253,6 +393,57 @@ print(np.round(feature, 1))
             "核的权重模式（学出来的）决定它响应什么模式：边缘方向、纹理、色块等；多个核并行 → 多张特征图，各刻画一种模式的出现位置与强度。",
         },
       ],
+      quizEn: [
+        {
+          id: "cnn-q1",
+          question:
+            "The input feature map is 32×32, the kernel is 5×5, stride 1, padding 0. What is the output size?",
+          options: ["32×32", "28×28", "27×27", "16×16"],
+          correctIndex: 1,
+          explanation:
+            "H_out = (32 − 5 + 2·0)/1 + 1 = 28. With padding=2 the output would be 32×32 (same padding).",
+        },
+        {
+          id: "cnn-q2",
+          question:
+            "Compared with a fully connected layer, what are the two core advantages of a convolution layer on images?",
+          options: [
+            "Local connectivity and weight sharing",
+            "Convolution layers automatically lower the learning rate",
+            "Convolution layers are necessarily linear and need no activation function",
+            "Convolution layers need no backpropagation",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Each output connects only to its local receptive field (local connectivity), and one kernel is shared across the whole image (weight sharing) — the parameter count is independent of image size, and the layer carries a translation-equivariant/invariant inductive bias.",
+        },
+        {
+          id: "cnn-q3",
+          question: "Which of the following is NOT a primary role of a max pooling layer?",
+          options: [
+            "Shrink the spatial size of the feature map and cut computation",
+            "Keep the strongest local response, giving some translation invariance",
+            "Own a large number of parameters that must be trained",
+            "Take part in backpropagation (gradient flows only to the maximum position)",
+          ],
+          correctIndex: 2,
+          explanation:
+            "Pooling has no trainable parameters; it aggregates by a fixed rule (max or mean). During backpropagation the gradient flows only to the position that achieved the maximum inside each pooling window.",
+        },
+        {
+          id: "cnn-q4",
+          question: "Why do different kernels produce different feature maps?",
+          options: [
+            "Each kernel has its own learned weights, so the weighted-sum pattern it applies to the same local window differs",
+            "Kernels randomly change from image to image",
+            "The colours in a feature map represent the original image colours",
+            "The kernel position determines the number of input channels",
+          ],
+          correctIndex: 0,
+          explanation:
+            "A kernel's (learned) weight pattern decides which pattern it responds to: edge orientation, texture, colour blobs, and so on. Many kernels in parallel → many feature maps, each recording where and how strongly one pattern occurs.",
+        },
+      ],
     },
     {
       id: "summary",
@@ -264,6 +455,12 @@ print(np.round(feature, 1))
         "池化降采样并提供轻微平移不变性；堆叠卷积与池化逐层扩大感受野，形成从边缘到部件的层级特征。",
         "反向传播对卷积同样成立：核梯度 = 输入与输出梯度的卷积；转置卷积可用于上采样。",
       ],
+      itemsEn: [
+        "A convolution layer slides a local window (the kernel) over the input computing weighted sums — local connectivity and weight sharing.",
+        "Output size $H_{out}=\\lfloor(H+2P-K)/S\\rfloor+1$; parameter count $C_{out}(C_{in}K^2+1)$, independent of feature-map size.",
+        "Pooling downsamples and gives mild translation invariance; stacking convolutions and pools enlarges the receptive field layer by layer, building hierarchical features from edges to parts.",
+        "Backpropagation holds for convolution too: the kernel gradient is the convolution of input with output gradients; transposed convolution can be used for upsampling.",
+      ],
     },
     {
       id: "related",
@@ -271,6 +468,8 @@ print(np.round(feature, 1))
       title: "Related Concepts · 相关知识",
       markdown:
         "CNN 的反向传播沿用已学的链式法则框架；将图像切块并用注意力替代卷积的思路引出 Vision Transformer；图卷积 / 等变网络把卷积思想推广到非欧数据。",
+      markdownEn:
+        "Backpropagation for CNNs reuses the chain-rule framework you already know; cutting images into patches and replacing convolution with attention leads to the Vision Transformer; graph convolution / equivariant networks generalise the convolution idea to non-Euclidean data.",
       relatedCourses: ["transformer"],
       relatedNodes: ["arch-vit", "arch-gnn", "arch-equivariant"],
     },

@@ -9,6 +9,7 @@ import {
 } from "@/lib/ml/gradient-descent";
 import { mulberry32, gaussian } from "@/lib/ml/linalg";
 import { RotateCcw, Crosshair } from "lucide-react";
+import { useLocale } from "@/lib/i18n/provider";
 
 const W = 460;
 const H = 340;
@@ -17,6 +18,49 @@ const X_MIN = 0;
 const X_MAX = 10;
 const Y_MIN = -2;
 const Y_MAX = 14;
+
+const T = {
+  zh: {
+    svgLabel: "线性回归拟合图",
+    curLine: "当前直线",
+    olsLine: "OLS 最优解",
+    residual: "残差",
+    clickHint: "点击图中空白处可添加数据点",
+    curMse: "当前 MSE",
+    olsMinMse: "OLS 最小 MSE",
+    slope: "斜率 w",
+    intercept: "截距 b",
+    gdFit: "梯度下降自动拟合",
+    lr: "学习率 η",
+    steps: "步数",
+    useGd: (w: string, b: string) => `使用 GD 结果 (w=${w}, b=${b})`,
+    jumpOls: "跳到 OLS 最优解",
+    gdFinalMse: (mse: string, n: number) => `GD 最终 MSE：${mse}（${n} 步后）`,
+    regen: "重新生成数据",
+    mseCurveHeading: (b: string) =>
+      `MSE 随斜率 w 的变化（截距固定为当前 b = ${b}）——碗形曲线的最低点对应最优斜率`,
+  },
+  en: {
+    svgLabel: "Linear regression fitting plot",
+    curLine: "Current line",
+    olsLine: "OLS optimum",
+    residual: "Residual",
+    clickHint: "Click empty space to add data points",
+    curMse: "Current MSE",
+    olsMinMse: "OLS minimum MSE",
+    slope: "Slope w",
+    intercept: "Intercept b",
+    gdFit: "Gradient descent auto-fit",
+    lr: "Learning rate η",
+    steps: "Steps",
+    useGd: (w: string, b: string) => `Use GD result (w=${w}, b=${b})`,
+    jumpOls: "Jump to OLS optimum",
+    gdFinalMse: (mse: string, n: number) => `GD final MSE: ${mse} (after ${n} steps)`,
+    regen: "Regenerate data",
+    mseCurveHeading: (b: string) =>
+      `MSE vs slope w (intercept fixed at current b = ${b}) — the bottom of the bowl-shaped curve is the optimal slope`,
+  },
+} as const;
 
 function generatePoints(seed: number, n = 24): Point2D[] {
   const rand = mulberry32(seed);
@@ -33,6 +77,8 @@ const toPx = (x: number, y: number): [number, number] => [
 ];
 
 export function LinearRegressionFitter() {
+  const { locale } = useLocale();
+  const t = T[locale];
   const [seed, setSeed] = useState(3);
   const [points, setPoints] = useState<Point2D[]>(() => generatePoints(3));
   const [slope, setSlope] = useState(0.5);
@@ -115,7 +161,7 @@ export function LinearRegressionFitter() {
             className="w-full cursor-crosshair rounded-lg border border-border bg-surface-subtle/50"
             onClick={clickAddPoint}
             role="img"
-            aria-label="线性回归拟合图"
+            aria-label={t.svgLabel}
           >
             {/* grid */}
             {Array.from({ length: 6 }, (_, i) => {
@@ -178,32 +224,32 @@ export function LinearRegressionFitter() {
           </svg>
           <div className="mt-1.5 flex flex-wrap gap-x-4 text-[11px] text-foreground-faint">
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-0.5 w-4 bg-accent" /> 当前直线
+              <span className="inline-block h-0.5 w-4 bg-accent" /> {t.curLine}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-0.5 w-4 border-t border-dashed border-success" /> OLS 最优解
+              <span className="inline-block h-0.5 w-4 border-t border-dashed border-success" /> {t.olsLine}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2 w-0.5 bg-viz-orange" /> 残差
+              <span className="inline-block h-2 w-0.5 bg-viz-orange" /> {t.residual}
             </span>
-            <span>点击图中空白处可添加数据点</span>
+            <span>{t.clickHint}</span>
           </div>
         </div>
 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-lg border border-border bg-surface-subtle/60 px-2.5 py-2">
-              <div className="text-[10px] text-foreground-faint">当前 MSE</div>
+              <div className="text-[10px] text-foreground-faint">{t.curMse}</div>
               <div className="mt-0.5 font-mono text-sm">{currentMse.toFixed(3)}</div>
             </div>
             <div className="rounded-lg border border-border bg-surface-subtle/60 px-2.5 py-2">
-              <div className="text-[10px] text-foreground-faint">OLS 最小 MSE</div>
+              <div className="text-[10px] text-foreground-faint">{t.olsMinMse}</div>
               <div className="mt-0.5 font-mono text-sm text-success">{ols.mse.toFixed(3)}</div>
             </div>
           </div>
 
           <SliderRow
-            label="斜率 w"
+            label={t.slope}
             value={slope}
             min={-1.5}
             max={3}
@@ -212,7 +258,7 @@ export function LinearRegressionFitter() {
             onChange={setSlope}
           />
           <SliderRow
-            label="截距 b"
+            label={t.intercept}
             value={intercept}
             min={-4}
             max={8}
@@ -222,10 +268,10 @@ export function LinearRegressionFitter() {
           />
 
           <div className="rounded-lg border border-border bg-surface-subtle/40 p-3">
-            <div className="mb-2 text-xs font-semibold">梯度下降自动拟合</div>
+            <div className="mb-2 text-xs font-semibold">{t.gdFit}</div>
             <div className="grid grid-cols-2 gap-3">
               <SliderRow
-                label="学习率 η"
+                label={t.lr}
                 value={lr}
                 min={0.001}
                 max={0.05}
@@ -234,7 +280,7 @@ export function LinearRegressionFitter() {
                 onChange={setLr}
               />
               <SliderRow
-                label="步数"
+                label={t.steps}
                 value={steps}
                 min={10}
                 max={1000}
@@ -249,18 +295,18 @@ export function LinearRegressionFitter() {
                 onClick={gdToParams}
                 className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
               >
-                <Crosshair size={13} /> 使用 GD 结果 (w={gd.slope.toFixed(2)}, b={gd.intercept.toFixed(2)})
+                <Crosshair size={13} /> {t.useGd(gd.slope.toFixed(2), gd.intercept.toFixed(2))}
               </button>
               <button
                 type="button"
                 onClick={snapToOLS}
                 className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-foreground-muted hover:border-border-strong"
               >
-                跳到 OLS 最优解
+                {t.jumpOls}
               </button>
             </div>
             <div className="mt-2 text-[11px] text-foreground-faint">
-              GD 最终 MSE：{gd.mse.toFixed(3)}（{steps} 步后）
+              {t.gdFinalMse(gd.mse.toFixed(3), steps)}
             </div>
           </div>
 
@@ -269,7 +315,7 @@ export function LinearRegressionFitter() {
             onClick={regenerate}
             className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-foreground-muted hover:border-border-strong"
           >
-            <RotateCcw size={13} /> 重新生成数据
+            <RotateCcw size={13} /> {t.regen}
           </button>
         </div>
       </div>
@@ -277,7 +323,7 @@ export function LinearRegressionFitter() {
       {/* MSE curve vs slope */}
       <div className="mt-5">
         <div className="mb-1.5 text-xs font-medium text-foreground-muted">
-          MSE 随斜率 w 的变化（截距固定为当前 b = {intercept.toFixed(2)}）——碗形曲线的最低点对应最优斜率
+          {t.mseCurveHeading(intercept.toFixed(2))}
         </div>
         <svg viewBox="0 0 460 120" className="w-full rounded-lg border border-border bg-surface-subtle">
           <polyline points={mseCurve} fill="none" stroke="#2b46c8" strokeWidth="2" />

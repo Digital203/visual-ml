@@ -32,7 +32,10 @@ export default function CoursePage({ params }: Params) {
     <Suspense
       fallback={
         <div className="mx-auto max-w-6xl px-4 py-10 text-sm text-foreground-faint sm:px-6">
-          正在加载课程…
+          <span className="inline-flex items-center gap-2">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
+            Course · 课程
+          </span>
         </div>
       }
     >

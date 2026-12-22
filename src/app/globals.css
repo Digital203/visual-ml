@@ -1,37 +1,57 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8f8f6;
+  /* Google-inspired neutrals */
+  --background: #f8f9fa;
   --surface: #ffffff;
-  --surface-subtle: #f2f2ef;
-  --foreground: #15161b;
-  --foreground-muted: #5b5f6e;
-  --foreground-faint: #8a8e9c;
-  --border: #e3e3df;
-  --border-strong: #cfcfca;
-  --accent: #2b46c8;
-  --accent-hover: #1f37ab;
-  --accent-soft: #eef1fc;
+  --surface-subtle: #f1f3f4;
+  --foreground: #1f1f1f;
+  --foreground-muted: #5f6368;
+  --foreground-faint: #80868b;
+  --border: #dadce0;
+  --border-strong: #bdc1c6;
+
+  /* Google blue family for interactive accents */
+  --accent: #1a73e8;
+  --accent-hover: #1765cc;
+  --accent-soft: #e8f0fe;
   --accent-foreground: #ffffff;
-  --success: #1a7f4e;
-  --success-soft: #e8f5ee;
-  --danger: #c0362c;
-  --danger-soft: #fbeceb;
-  --warning: #a15c07;
-  --warning-soft: #fdf3e3;
+  --success: #188038;
+  --success-soft: #e6f4ea;
+  --danger: #d93025;
+  --danger-soft: #fce8e6;
+  --warning: #b06000;
+  --warning-soft: #feefe3;
 
   /* scientific palette for visualizations */
-  --viz-blue: #2b46c8;
-  --viz-orange: #e0662a;
-  --viz-teal: #0e8a7d;
-  --viz-violet: #7a3fc4;
-  --viz-rose: #cf3a6b;
-  --viz-amber: #c78a12;
-  --viz-slate: #6b7280;
+  --viz-blue: #1a73e8;
+  --viz-orange: #e8710a;
+  --viz-teal: #12b5a5;
+  --viz-violet: #8430ce;
+  --viz-rose: #d0186b;
+  --viz-amber: #f9ab00;
+  --viz-slate: #5f6368;
 
-  --font-sans: "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
-  --font-serif: "Source Serif 4", "Noto Serif SC", Georgia, "Songti SC", serif;
+  /* elevation */
+  --shadow-sm: 0 1px 2px rgba(60, 64, 67, 0.18), 0 1px 3px 1px rgba(60, 64, 67, 0.08);
+  --shadow-md: 0 1px 3px rgba(60, 64, 67, 0.2), 0 4px 8px 3px rgba(60, 64, 67, 0.1);
+  --shadow-lg: 0 2px 6px 2px rgba(60, 64, 67, 0.15), 0 8px 24px 12px rgba(60, 64, 67, 0.12);
+  --shadow-focus: 0 0 0 3px rgba(26, 115, 232, 0.28);
+
+  /* next/font injects --font-inter / --font-space / --font-jb on <html>;
+     stack aliases keep the theme tokens non-circular. */
+  --font-body-stack: var(--font-inter), "Inter", "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-display-stack: var(--font-space), "Space Grotesk", "Inter",
+    "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono-stack: var(--font-jb), "JetBrains Mono", "SFMono-Regular",
+    "Cascadia Code", Consolas, "Liberation Mono", monospace;
+  --font-serif-stack: "Source Serif 4", "Noto Serif SC", Georgia, "Songti SC", serif;
+
+  --font-sans: var(--font-body-stack);
+  --font-display: var(--font-display-stack);
+  --font-mono: var(--font-mono-stack);
+  --font-serif: var(--font-serif-stack);
 }
 
 @theme inline {
@@ -60,9 +80,9 @@
   --color-viz-rose: var(--viz-rose);
   --color-viz-amber: var(--viz-amber);
   --color-viz-slate: var(--viz-slate);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
-  --font-serif: var(--font-serif);
+  --font-sans: var(--font-body-stack);
+  --font-mono: var(--font-mono-stack);
+  --font-serif: var(--font-serif-stack);
 }
 
 html {
@@ -78,7 +98,238 @@ body {
 }
 
 ::selection {
-  background: #c9d3f8;
+  background: #c2dbff;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Elevation & interaction primitives ---------- */
+.vml-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  transition: box-shadow 0.22s cubic-bezier(0.2, 0, 0, 1),
+    border-color 0.22s, transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+.vml-card-hover:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+.vml-elev-1 {
+  box-shadow: var(--shadow-sm);
+}
+.vml-elev-2:hover {
+  box-shadow: var(--shadow-md);
+}
+
+/* Google-style pill button */
+.vml-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  font-weight: 500;
+  transition: box-shadow 0.2s, background-color 0.2s, color 0.2s,
+    border-color 0.2s, transform 0.1s;
+}
+.vml-pill:active {
+  transform: scale(0.98);
+}
+.vml-pill-primary {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: var(--shadow-sm);
+}
+.vml-pill-primary:hover {
+  background: var(--accent-hover);
+  box-shadow: var(--shadow-md);
+}
+.vml-pill-outline {
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--border);
+}
+.vml-pill-outline:hover {
+  background: var(--accent-soft);
+  border-color: transparent;
+  box-shadow: var(--shadow-sm);
+}
+
+:where(button, a, input, textarea, select):focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+  border-radius: 8px;
+}
+
+/* ---------- Scroll reveal ---------- */
+@keyframes vml-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.vml-reveal {
+  opacity: 0;
+}
+.vml-reveal-in {
+  animation: vml-rise 0.62s cubic-bezier(0.2, 0, 0, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vml-reveal,
+  .vml-reveal-in {
+    opacity: 1;
+    animation: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Hero backdrop: graph paper + drifting light ---------- */
+.vml-grid-bg {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.vml-grid-bg::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -2;
+  background-image: linear-gradient(var(--grid-line, rgba(26, 115, 232, 0.07)) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line, rgba(26, 115, 232, 0.07)) 1px, transparent 1px);
+  background-size: 34px 34px;
+  mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, #000 35%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, #000 35%, transparent 78%);
+}
+.vml-grid-bg::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 62vw;
+  height: 62vw;
+  max-width: 760px;
+  max-height: 760px;
+  top: -26vw;
+  right: -14vw;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, rgba(26, 115, 232, 0.16), rgba(132, 48, 206, 0.1) 42%, transparent 68%);
+  filter: blur(8px);
+  animation: vml-drift 22s ease-in-out infinite alternate;
+}
+@keyframes vml-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-7%, 9%, 0) scale(1.12);
+  }
+}
+
+/* animated underline for nav */
+.vml-nav-link {
+  position: relative;
+}
+.vml-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.24s cubic-bezier(0.2, 0, 0, 1);
+}
+.vml-nav-link:hover::after {
+  transform: scaleX(1);
+}
+
+/* data-flow shimmer for experiment cards */
+@keyframes vml-shimmer {
+  from {
+    background-position: 180% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+
+/* self-drawing trajectory path */
+@keyframes vml-draw {
+  from {
+    stroke-dashoffset: var(--dash, 1200);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.vml-draw {
+  stroke-dasharray: var(--dash, 1200);
+  animation: vml-draw 2.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes vml-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.vml-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vml-pop 0.4s cubic-bezier(0.2, 0, 0, 1) both;
+}
+.vml-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(26, 115, 232, 0.09) 48%,
+    transparent 66%
+  );
+  background-size: 220% 100%;
+  animation: vml-shimmer 3.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vml-shimmer,
+  .vml-draw,
+  .vml-pop,
+  .vml-grid-bg::after {
+    animation: none;
+  }
+}
+
+/* content switch fade (language toggle, section change) */
+@keyframes vml-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.vml-fade-in {
+  animation: vml-fade-in 0.35s cubic-bezier(0.2, 0, 0, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vml-fade-in {
+    animation: none;
+  }
 }
 
 /* ---------- KaTeX ---------- */
@@ -95,7 +346,7 @@ body {
 /* ---------- Prose (markdown content) ---------- */
 .prose-vml {
   font-size: 1rem;
-  line-height: 1.75;
+  line-height: 1.78;
   color: var(--foreground);
 }
 .prose-vml > * + * {
@@ -105,18 +356,19 @@ body {
 .prose-vml h2,
 .prose-vml h3,
 .prose-vml h4 {
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.018em;
   line-height: 1.3;
   margin-top: 1.6em;
   color: var(--foreground);
 }
 .prose-vml h1 { font-size: 1.5rem; }
-.prose-vml h2 { font-size: 1.25rem; }
+.prose-vml h2 { font-size: 1.24rem; }
 .prose-vml h3 { font-size: 1.075rem; }
 .prose-vml h4 { font-size: 1rem; }
 .prose-vml p { margin: 0; }
-.prose-vml strong { font-weight: 650; }
+.prose-vml strong { font-weight: 600; }
 .prose-vml a {
   color: var(--accent);
   text-decoration: underline;
@@ -134,7 +386,7 @@ body {
   border-left: 3px solid var(--accent);
   background: var(--accent-soft);
   padding: 0.65rem 1rem;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 10px 10px 0;
   color: var(--foreground);
 }
 .prose-vml code {
@@ -142,17 +394,18 @@ body {
   font-size: 0.875em;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: 6px;
   padding: 0.1em 0.35em;
 }
 .prose-vml pre {
-  background: #16181f;
-  color: #e6e8ef;
-  border-radius: 10px;
+  background: #171a1d;
+  color: #e8eaed;
+  border-radius: 14px;
   padding: 1rem 1.15rem;
   overflow-x: auto;
   font-size: 0.85rem;
   line-height: 1.65;
+  box-shadow: var(--shadow-sm);
 }
 .prose-vml pre code {
   background: transparent;
@@ -183,35 +436,43 @@ body {
   margin: 1.5rem 0;
 }
 
-/* ---------- Range slider ---------- */
+/* ---------- Range slider (Material) ---------- */
 input[type="range"].vml-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
   height: 4px;
   border-radius: 999px;
-  background: var(--border-strong);
+  background: #c7cdd4;
   outline: none;
   cursor: pointer;
 }
 input[type="range"].vml-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--accent);
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 1px var(--accent), 0 1px 3px rgba(0, 0, 0, 0.25);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgba(26, 115, 232, 0.35), 0 1px 4px rgba(60, 64, 67, 0.35);
   cursor: pointer;
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+input[type="range"].vml-slider::-webkit-slider-thumb:hover {
+  box-shadow: 0 0 0 8px rgba(26, 115, 232, 0.14), 0 1px 4px rgba(60, 64, 67, 0.35);
+}
+input[type="range"].vml-slider:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 11px rgba(26, 115, 232, 0.18), 0 1px 4px rgba(60, 64, 67, 0.35);
 }
 input[type="range"].vml-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--accent);
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 1px var(--accent), 0 1px 3px rgba(0, 0, 0, 0.25);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgba(26, 115, 232, 0.35), 0 1px 4px rgba(60, 64, 67, 0.35);
   cursor: pointer;
 }
 

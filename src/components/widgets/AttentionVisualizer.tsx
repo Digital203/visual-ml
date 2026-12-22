@@ -3,6 +3,78 @@
 import { useMemo, useState } from "react";
 import { computeAttention, TOKEN_PRESETS } from "@/lib/ml/attention";
 import type { Mat } from "@/lib/ml/linalg";
+import { useLocale } from "@/lib/i18n/provider";
+
+const T = {
+  zh: {
+    pickPreset: "选择预设句子",
+    customLabel: "或输入自定义 token 序列（空格分隔，最多 10 个）",
+    customPlaceholder: "例如: The quick brown fox jumps",
+    dimLabel: "嵌入维度 d_model",
+    headsLabel: "注意力头数",
+    seedLabel: "随机种子（权重）",
+    seedAria: "随机种子",
+    headTabsLabel: "查看 Head：",
+    rowClickHint: "点击矩阵某一行可聚焦该 token 的注意力分布",
+    collapse: "收起",
+    expandValues: "展开数值",
+    scoresTitle: "Attention Scores（缩放后）",
+    scoresSubtitle: "QKᵀ / √d_k —— softmax 之前的相似度",
+    weightsTitle: "Attention Weights（Softmax 之后）",
+    weightsSubtitle: "每一行和为 1：第 i 行 = token i 把注意力分给谁",
+    focusTitle: (tok: string, head: number) =>
+      `「${tok}」的注意力分布（Head ${head}）`,
+    qMatrix: (head: number) => `Q 矩阵（Head ${head}）`,
+    kMatrix: (head: number) => `K 矩阵（Head ${head}）`,
+    vMatrix: (head: number) => `V 矩阵（Head ${head}）`,
+    outputMatrix: (head: number) => `Output = Weights · V（Head ${head}）`,
+    meanWeightsSubtitle: "所有 head 权重取平均",
+    howToRead: "如何读这些矩阵",
+    readScoresB: "Scores",
+    readScores: "：一行内数值越大，表示该 Query 与该 Key 的点积越相似。",
+    readWeightsB: "Weights",
+    readWeights: "：对每一行做 Softmax，权重非负且行和为 1。",
+    readOutputB: "Output",
+    readOutput: "：每个 token 的新向量 = 按权重对所有 V 向量加权平均。",
+    readHeads:
+      "不同 Head 使用各自的 W_Q/W_K/W_V 投影（本演示中为确定性随机权重），因此注意力分布不同。",
+    readSeed: "调整种子会重新生成投影矩阵——不同初始化下注意力模式会变化。",
+  },
+  en: {
+    pickPreset: "Pick a preset sentence",
+    customLabel: "Or type a custom token sequence (space-separated, max 10)",
+    customPlaceholder: "e.g. The quick brown fox jumps",
+    dimLabel: "Embedding dim d_model",
+    headsLabel: "Attention heads",
+    seedLabel: "Random seed (weights)",
+    seedAria: "Random seed",
+    headTabsLabel: "View head:",
+    rowClickHint: "Click a matrix row to focus that token's attention distribution",
+    collapse: "Collapse",
+    expandValues: "Show values",
+    scoresTitle: "Attention Scores (scaled)",
+    scoresSubtitle: "QKᵀ / √d_k — similarity before softmax",
+    weightsTitle: "Attention Weights (after Softmax)",
+    weightsSubtitle: "Each row sums to 1: row i = where token i sends its attention",
+    focusTitle: (tok: string, head: number) =>
+      `Attention distribution of "${tok}" (Head ${head})`,
+    qMatrix: (head: number) => `Q matrix (Head ${head})`,
+    kMatrix: (head: number) => `K matrix (Head ${head})`,
+    vMatrix: (head: number) => `V matrix (Head ${head})`,
+    outputMatrix: (head: number) => `Output = Weights · V (Head ${head})`,
+    meanWeightsSubtitle: "Weights averaged across all heads",
+    howToRead: "How to read these matrices",
+    readScoresB: "Scores",
+    readScores: ": a larger value in a row means that Query and Key are more similar by dot product.",
+    readWeightsB: "Weights",
+    readWeights: ": Softmax is applied to each row — weights are non-negative and each row sums to 1.",
+    readOutputB: "Output",
+    readOutput: ": a token's new vector = the weighted average of all V vectors.",
+    readHeads:
+      "Each head uses its own W_Q/W_K/W_V projections (deterministic random weights in this demo), so attention patterns differ.",
+    readSeed: "Changing the seed regenerates the projections — attention patterns shift under different initializations.",
+  },
+} as const;
 
 const HEAT_STOPS = [
   [255, 255, 255],
@@ -171,6 +243,8 @@ function MatrixTable({
   data: Mat;
   labels: string[];
 }) {
+  const { locale } = useLocale();
+  const t = T[locale];
   const [open, setOpen] = useState(false);
   return (
     <div className="rounded-lg border border-border bg-surface p-3">
@@ -183,7 +257,7 @@ function MatrixTable({
           <div className="text-xs font-semibold">{title}</div>
           {subtitle && <div className="text-[10px] text-foreground-faint">{subtitle}</div>}
         </div>
-        <span className="text-[11px] text-accent">{open ? "收起" : "展开数值"}</span>
+        <span className="text-[11px] text-accent">{open ? t.collapse : t.expandValues}</span>
       </button>
       {open && (
         <div className="thin-scroll mt-2 overflow-x-auto">
@@ -220,6 +294,8 @@ function MatrixTable({
 }
 
 export function AttentionVisualizer() {
+  const { locale } = useLocale();
+  const t = T[locale];
   const [presetIdx, setPresetIdx] = useState(0);
   const [custom, setCustom] = useState("");
   const [dim, setDim] = useState(8);
@@ -251,7 +327,7 @@ export function AttentionVisualizer() {
       {/* Token input */}
       <div className="mb-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div>
-          <div className="mb-1.5 text-xs font-medium text-foreground-muted">选择预设句子</div>
+          <div className="mb-1.5 text-xs font-medium text-foreground-muted">{t.pickPreset}</div>
           <div className="flex flex-wrap gap-1.5">
             {TOKEN_PRESETS.map((p, i) => (
               <button
@@ -275,7 +351,7 @@ export function AttentionVisualizer() {
         </div>
         <div>
           <div className="mb-1.5 text-xs font-medium text-foreground-muted">
-            或输入自定义 token 序列（空格分隔，最多 10 个）
+            {t.customLabel}
           </div>
           <input
             type="text"
@@ -284,7 +360,7 @@ export function AttentionVisualizer() {
               setCustom(e.target.value);
               setSelectedRow(null);
             }}
-            placeholder="例如: The quick brown fox jumps"
+            placeholder={t.customPlaceholder}
             className="w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs outline-none focus:border-accent/60"
           />
         </div>
@@ -293,7 +369,7 @@ export function AttentionVisualizer() {
       {/* Params */}
       <div className="mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
         <div>
-          <div className="mb-1 text-xs font-medium text-foreground-muted">嵌入维度 d_model</div>
+          <div className="mb-1 text-xs font-medium text-foreground-muted">{t.dimLabel}</div>
           <div className="flex gap-1.5">
             {[4, 8, 16].map((d) => (
               <button
@@ -312,7 +388,7 @@ export function AttentionVisualizer() {
           </div>
         </div>
         <div>
-          <div className="mb-1 text-xs font-medium text-foreground-muted">注意力头数</div>
+          <div className="mb-1 text-xs font-medium text-foreground-muted">{t.headsLabel}</div>
           <div className="flex gap-1.5">
             {[1, 2, 4].map((h) => (
               <button
@@ -334,7 +410,7 @@ export function AttentionVisualizer() {
           </div>
         </div>
         <div>
-          <div className="mb-1 text-xs font-medium text-foreground-muted">随机种子（权重）</div>
+          <div className="mb-1 text-xs font-medium text-foreground-muted">{t.seedLabel}</div>
           <div className="flex items-center gap-2">
             <input
               type="range"
@@ -344,7 +420,7 @@ export function AttentionVisualizer() {
               step={1}
               value={seed}
               onChange={(e) => setSeed(Number(e.target.value))}
-              aria-label="随机种子"
+              aria-label={t.seedAria}
             />
             <span className="font-mono text-xs">{seed}</span>
           </div>
@@ -358,7 +434,7 @@ export function AttentionVisualizer() {
 
       {/* Head tabs */}
       <div className="mb-3 flex items-center gap-2">
-        <span className="text-xs font-medium text-foreground-muted">查看 Head：</span>
+        <span className="text-xs font-medium text-foreground-muted">{t.headTabsLabel}</span>
         {result.headsData.map((h) => (
           <button
             key={h.head}
@@ -374,15 +450,15 @@ export function AttentionVisualizer() {
           </button>
         ))}
         <span className="ml-auto text-[11px] text-foreground-faint">
-          点击矩阵某一行可聚焦该 token 的注意力分布
+          {t.rowClickHint}
         </span>
       </div>
 
       {/* Matrices */}
       <div className="grid gap-4 lg:grid-cols-2">
         <MatrixHeatmap
-          title="Attention Scores（缩放后）"
-          subtitle="QKᵀ / √d_k —— softmax 之前的相似度"
+          title={t.scoresTitle}
+          subtitle={t.scoresSubtitle}
           labels={tokens}
           data={head.scores}
           mode="score"
@@ -390,8 +466,8 @@ export function AttentionVisualizer() {
           onRowClick={(r) => setSelectedRow(rowFocus === r ? null : r)}
         />
         <MatrixHeatmap
-          title="Attention Weights（Softmax 之后）"
-          subtitle="每一行和为 1：第 i 行 = token i 把注意力分给谁"
+          title={t.weightsTitle}
+          subtitle={t.weightsSubtitle}
           labels={tokens}
           data={head.weights}
           mode="weight"
@@ -404,7 +480,7 @@ export function AttentionVisualizer() {
       {focusWeights && rowFocus !== null && (
         <div className="mt-4 rounded-lg border border-accent/30 bg-accent-soft/40 p-3">
           <div className="mb-2 text-xs font-semibold">
-            「{tokens[rowFocus]}」的注意力分布（Head {headIdx + 1}）
+            {t.focusTitle(tokens[rowFocus], headIdx + 1)}
           </div>
           <div className="space-y-1.5">
             {tokens.map((tok, j) => (
@@ -428,45 +504,45 @@ export function AttentionVisualizer() {
       {/* Q K V + outputs */}
       <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <MatrixTable
-          title={`Q 矩阵（Head ${headIdx + 1}）`}
+          title={t.qMatrix(headIdx + 1)}
           subtitle={`${tokens.length} × ${dim}`}
           data={head.Q}
           labels={tokens}
         />
         <MatrixTable
-          title={`K 矩阵（Head ${headIdx + 1}）`}
+          title={t.kMatrix(headIdx + 1)}
           subtitle={`${tokens.length} × ${dim}`}
           data={head.K}
           labels={tokens}
         />
         <MatrixTable
-          title={`V 矩阵（Head ${headIdx + 1}）`}
+          title={t.vMatrix(headIdx + 1)}
           subtitle={`${tokens.length} × ${dim}`}
           data={head.V}
           labels={tokens}
         />
         <MatrixTable
-          title={`Output = Weights · V（Head ${headIdx + 1}）`}
+          title={t.outputMatrix(headIdx + 1)}
           subtitle={`${tokens.length} × ${dim}`}
           data={head.output}
           labels={tokens}
         />
         <MatrixHeatmap
           title="Multi-head Mean Weights"
-          subtitle="所有 head 权重取平均"
+          subtitle={t.meanWeightsSubtitle}
           labels={tokens}
           data={result.meanWeights}
           mode="weight"
           selectedRow={rowFocus}
         />
         <div className="rounded-lg border border-border bg-surface p-3 text-xs leading-relaxed text-foreground-muted">
-          <div className="mb-1.5 text-xs font-semibold text-foreground">如何读这些矩阵</div>
+          <div className="mb-1.5 text-xs font-semibold text-foreground">{t.howToRead}</div>
           <ul className="space-y-1.5 text-[11px]">
-            <li>• <b>Scores</b>：一行内数值越大，表示该 Query 与该 Key 的点积越相似。</li>
-            <li>• <b>Weights</b>：对每一行做 Softmax，权重非负且行和为 1。</li>
-            <li>• <b>Output</b>：每个 token 的新向量 = 按权重对所有 V 向量加权平均。</li>
-            <li>• 不同 Head 使用各自的 W_Q/W_K/W_V 投影（本演示中为确定性随机权重），因此注意力分布不同。</li>
-            <li>• 调整种子会重新生成投影矩阵——不同初始化下注意力模式会变化。</li>
+            <li>• <b>{t.readScoresB}</b>{t.readScores}</li>
+            <li>• <b>{t.readWeightsB}</b>{t.readWeights}</li>
+            <li>• <b>{t.readOutputB}</b>{t.readOutput}</li>
+            <li>• {t.readHeads}</li>
+            <li>• {t.readSeed}</li>
           </ul>
         </div>
       </div>

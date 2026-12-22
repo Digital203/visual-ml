@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useLocale } from "@/lib/i18n/provider";
 
 const GradientDescentSimulator = dynamic(
   () => import("@/components/widgets/GradientDescentSimulator").then((m) => m.GradientDescentSimulator),
@@ -52,9 +53,13 @@ const OverfitPlayground = dynamic(
 );
 
 function WidgetLoading() {
+  const { locale } = useLocale();
   return (
-    <div className="flex h-72 items-center justify-center rounded-xl border border-border bg-surface text-sm text-foreground-faint">
-      正在加载交互实验…
+    <div className="flex h-72 items-center justify-center rounded-2xl border border-border bg-surface text-sm text-foreground-faint">
+      <span className="inline-flex items-center gap-2">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
+        {locale === "en" ? "Loading experiment…" : "正在加载交互实验…"}
+      </span>
     </div>
   );
 }

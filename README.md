@@ -59,6 +59,9 @@ LLM_MODEL=gpt-4o-mini
 
 ## 功能概览
 
+- **中 / English 双语切换**：顶栏右上角的语言切换按钮，选择保存在 localStorage（并写入 cookie 供服务端路由同步）；课程正文、知识地图、实验界面与 AI Tutor 回答语言都会随之切换。
+- **视觉系统**：Google 风格设计（Inter / Space Grotesk / JetBrains Mono 字体、Material 阴影层级、药丸按钮、聚焦环、卡片悬停浮起、滚动渐入、Hero 网格背景与轨迹自绘动画），支持 `prefers-reduced-motion`。
+
 | 路由 | 说明 |
 |---|---|
 | `/` | 首页：产品定位、三大能力、热门实验、推荐学习路径、知识体系总览 |
@@ -68,7 +71,7 @@ LLM_MODEL=gpt-4o-mini
 | `/lab` | 交互实验室：12 个实验可独立运行，带关键问题与对应课程入口 |
 | `/tutor` | 独立 AI Tutor 页面，支持多模式与历史对话 |
 | `/api/chat` | 流式对话代理（服务端持有 Key，注入课程上下文与模式指令） |
-| `/api/tutor/status` | LLM 配置状态检查 |
+| `/api/tutor/status` | LLM 配置状态检查、上游可达性探测 |
 
 ### 首批 8 门课程
 
@@ -123,20 +126,23 @@ src/
     api/chat/route.ts       # 流式 LLM 代理
     api/tutor/status/route.ts
   components/
-    layout/                 # 顶栏、页脚
+    layout/                 # 顶栏（含语言切换）、页脚
+    ui/                     # Reveal（滚动渐入）、LanguageToggle（中/EN 分段开关）
+    pages/                  # HomeContent / CoursesContent / KnowledgeContent / TutorPageContent / HeroGraphic
     MathMarkdown.tsx        # Markdown + KaTeX + 代码高亮渲染
     course/LearningWorkspace.tsx  # 三栏学习工作区 + Quiz
     tutor/TutorPanel.tsx    # AI Tutor 面板（流式、模式、历史、错误处理）
     lab/LabClient.tsx       # 实验室客户端壳
-    widgets/                # 12 个交互实验组件（动态加载）
+    widgets/                # 12 个交互实验组件（动态加载，每个组件自带 zh/en 文案字典）
   content/
-    courses/*.ts            # 课程内容（与组件解耦的结构化数据）
-    index.ts                # 课程与实验注册表
+    courses/*.ts            # 课程内容（中文字段 + markdownEn/itemsEn/quizEn 等英文字段）
+    index.ts                # 课程与实验注册表（含 descriptionEn/questionsEn）
   lib/
-    types.ts                # 数据模型
+    types.ts                # 数据模型（含可选英文字段）
     knowledge.ts            # 6 大模块 + 72 个知识节点与先修关系
     storage.ts              # localStorage：学习进度、对话历史
-    tutor/                  # LLM 配置、系统 Prompt、上下文构建
+    i18n/                   # LocaleProvider、UI 字典、内容选择辅助
+    tutor/                  # LLM 配置、系统 Prompt、上下文构建、客户端流式传输
     ml/                     # 纯 TypeScript 数值计算核心 + Vitest 测试
 ```
 
@@ -145,7 +151,8 @@ src/
 1. 在 `src/content/courses/` 新建 `<slug>.ts`，默认导出一个 `Course` 对象（参考 `linear-regression.ts`）：
    - `sections` 按 `kind` 组织：`objectives / motivation / intuition / concepts / math / visual / experiment / code / applications / check / summary / related`；
    - `markdown` 字段支持 LaTeX（`$...$`、`$$...$$`）与 fenced 代码块；
-   - `experiment` 节的 `widget` 填实验 id（见下）。
+   - `experiment` 节的 `widget` 填实验 id（见下）；
+   - **英文**：为课程添加 `taglineEn` / `descriptionEn`，并为每个 section 添加对应的 `markdownEn` / `itemsEn` / `quizEn`（`quizEn` 的 `id` 与 `correctIndex` 必须与中文版一致，选项顺序不变）。英文可省略，省略时回退中文。
 2. 在 `src/content/index.ts` 中 `import` 并加入 `COURSES` 数组。
 3. （可选）在 `src/lib/knowledge.ts` 的 `KNOWLEDGE_NODES` 中为对应节点设置 `courseSlug`，知识体系页便会自动出现「进入课程」入口。
 
@@ -153,14 +160,16 @@ src/
 
 1. 计算核心放在 `src/lib/ml/<name>.ts`（纯函数，便于测试），并添加 `<name>.test.ts`。
 2. 在 `src/components/widgets/` 新建客户端组件（`"use client"`），使用 `lib/ml` 的真实计算结果渲染 SVG/Canvas。
+   组件顶部定义一个模块级 `const T = { zh: {...}, en: {...} }` 字典，组件内 `const { locale } = useLocale(); const t = T[locale];` 渲染文案（参考任一现有实验）。
 3. 在 `src/components/widgets/WidgetRegistry.tsx` 中 `dynamic()` 注册 id。
-4. 在 `src/content/index.ts` 的 `EXPERIMENTS` 添加元数据（标题、描述、对应课程、关键问题）。
+4. 在 `src/content/index.ts` 的 `EXPERIMENTS` 添加元数据（标题、描述、`descriptionEn`、对应课程、`questions`/`questionsEn`）。
 5. 在课程的 `experiment` 节 `widget` 字段引用该 id。
 
 ## 技术栈与关键决策
 
 - **Next.js 16（App Router）+ React 19 + TypeScript + Tailwind CSS v4**
 - **KaTeX**（`remark-math` + `rehype-katex`）渲染公式；`react-syntax-highlighter` 渲染代码块
+- **i18n**：轻量自建方案（无路由前缀）——`LocaleProvider` + `localStorage`/cookie 持久化 + `useLocale()`；内容层采用「中文字段 + 可选英文字段」的并行结构，英文缺失时自动回退；`next/font` 加载 Inter / Space Grotesk / JetBrains Mono
 - **可视化**：根据各实验需要手写 SVG / Canvas（不用重图表库），确保完全掌控真实计算结果的呈现
 - **计算**：纯 TypeScript 数值库（`src/lib/ml/`），无需 Python 后端，浏览器端实时运行
 - **数据层（MVP 简化）**：课程/知识体系为结构化 TS 数据；学习进度与对话历史存于 `localStorage`；未引入数据库（后续可替换为 Prisma + PostgreSQL）

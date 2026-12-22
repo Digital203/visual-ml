@@ -3,6 +3,36 @@
 import { useMemo, useRef, useState } from "react";
 import { mulberry32, gaussian } from "@/lib/ml/linalg";
 import { knnQuery, knnPredict, type KnnPoint } from "@/lib/ml/knn";
+import { useLocale } from "@/lib/i18n/provider";
+
+const T = {
+  zh: {
+    hint: "移动查询点（十字）：背景 = KNN 对全平面的分类，圆环 = 当前 K 邻域",
+    aria: "KNN 邻域与决策边界",
+    kLabel: "邻居数 K",
+    kAria: "K 值",
+    queryCoords: "查询点坐标",
+    radius: "邻域半径（第 K 近）",
+    votes: "投票结果",
+    predicted: (label: number | string) => `预测类别 ${label}`,
+    reshuffle: "换一批数据",
+    noteBold: "观察什么：",
+    note: "K=1 时决策边界紧贴每个样本、呈锯齿状（过拟合）； K 增大后边界变平滑、区域变大（更平滑但可能欠拟合）。把查询点拖到两类交界处， 微调 K 看投票结果如何翻转——这正是 KNN「记忆 vs 泛化」的权衡。",
+  },
+  en: {
+    hint: "Move the query point (crosshair): background = KNN classification over the whole plane, ring = current K-neighbourhood",
+    aria: "KNN neighbourhood and decision boundary",
+    kLabel: "Neighbours K",
+    kAria: "K value",
+    queryCoords: "Query point",
+    radius: "Neighbourhood radius (K-th nearest)",
+    votes: "Vote result",
+    predicted: (label: number | string) => `Predicted class ${label}`,
+    reshuffle: "New data",
+    noteBold: "What to look for: ",
+    note: "With K=1 the boundary hugs every point and is jagged (overfitting). As K grows the boundary smooths out and regions grow larger (smoother, possibly underfitting). Drag the query point to a boundary and nudge K to watch the vote flip — this is the memorise-vs-generalise trade-off of KNN.",
+  },
+} as const;
 
 const SIZE = 420;
 const DOMAIN = 3.2;
@@ -40,6 +70,8 @@ function genPoints(seed: number): KnnPoint[] {
 }
 
 export function KnnExplorer() {
+  const { locale } = useLocale();
+  const t = T[locale];
   const [seed, setSeed] = useState(4);
   const [k, setK] = useState(5);
   const [query, setQuery] = useState<[number, number] | null>([0.1, 0.2]);
@@ -88,9 +120,7 @@ export function KnnExplorer() {
     <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
       <div className="grid gap-5 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
         <div>
-          <div className="mb-1.5 text-xs font-semibold">
-            移动查询点（十字）：背景 = KNN 对全平面的分类，圆环 = 当前 K 邻域
-          </div>
+          <div className="mb-1.5 text-xs font-semibold">{t.hint}</div>
           <svg
             ref={svgRef}
             viewBox={`0 0 ${SIZE} ${SIZE}`}
@@ -98,7 +128,7 @@ export function KnnExplorer() {
             onPointerMove={onMove}
             onPointerDown={onMove}
             role="img"
-            aria-label="KNN 邻域与决策边界"
+            aria-label={t.aria}
           >
             {grid.map((g, i) => {
               const base = g.label === 0 ? [43, 70, 200] : [224, 102, 42];
@@ -183,7 +213,7 @@ export function KnnExplorer() {
         <div className="space-y-4">
           <div>
             <div className="mb-1.5 flex justify-between text-xs">
-              <span className="font-medium text-foreground-muted">邻居数 K</span>
+              <span className="font-medium text-foreground-muted">{t.kLabel}</span>
               <span className="font-mono">{k}</span>
             </div>
             <input
@@ -194,7 +224,7 @@ export function KnnExplorer() {
               step={2}
               value={k}
               onChange={(e) => setK(Number(e.target.value))}
-              aria-label="K 值"
+              aria-label={t.kAria}
             />
             <div className="mt-1 flex gap-1.5">
               {[1, 3, 5, 11, 21].map((v) => (
@@ -214,20 +244,20 @@ export function KnnExplorer() {
 
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-lg border border-border bg-surface-subtle/60 px-2.5 py-2">
-              <div className="text-[10px] text-foreground-faint">查询点坐标</div>
+              <div className="text-[10px] text-foreground-faint">{t.queryCoords}</div>
               <div className="mt-0.5 font-mono text-sm">
                 {query ? `(${query[0].toFixed(2)}, ${query[1].toFixed(2)})` : "—"}
               </div>
             </div>
             <div className="rounded-lg border border-border bg-surface-subtle/60 px-2.5 py-2">
-              <div className="text-[10px] text-foreground-faint">邻域半径（第 K 近）</div>
+              <div className="text-[10px] text-foreground-faint">{t.radius}</div>
               <div className="mt-0.5 font-mono text-sm">{pred ? pred.radius.toFixed(2) : "—"}</div>
             </div>
           </div>
 
           {/* vote display */}
           <div className="rounded-lg border border-border bg-surface p-3">
-            <div className="mb-2 text-xs font-semibold">投票结果</div>
+            <div className="mb-2 text-xs font-semibold">{t.votes}</div>
             <div className="flex items-center gap-3">
               <div className="flex h-6 flex-1 overflow-hidden rounded">
                 <div
@@ -247,7 +277,7 @@ export function KnnExplorer() {
                 className="rounded-md px-2.5 py-1 text-xs font-bold text-white"
                 style={{ background: pred ? COLORS[pred.label] : "#a1a1aa" }}
               >
-                预测类别 {pred?.label ?? "?"}
+                {t.predicted(pred?.label ?? "?")}
               </span>
             </div>
           </div>
@@ -257,13 +287,12 @@ export function KnnExplorer() {
             onClick={() => setSeed((s) => s + 1)}
             className="rounded-md border border-border px-3 py-1.5 text-xs text-foreground-muted hover:border-border-strong"
           >
-            换一批数据
+            {t.reshuffle}
           </button>
 
           <div className="rounded-lg border border-border bg-surface-subtle/40 px-3 py-2 text-[11px] leading-relaxed text-foreground-muted">
-            <b className="text-foreground">观察什么：</b>K=1 时决策边界紧贴每个样本、呈锯齿状（过拟合）；
-            K 增大后边界变平滑、区域变大（更平滑但可能欠拟合）。把查询点拖到两类交界处，
-            微调 K 看投票结果如何翻转——这正是 KNN「记忆 vs 泛化」的权衡。
+            <b className="text-foreground">{t.noteBold}</b>
+            {t.note}
           </div>
         </div>
       </div>

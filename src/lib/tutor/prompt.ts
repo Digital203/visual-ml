@@ -91,11 +91,21 @@ export interface TutorContextPayload {
  * Only the current section excerpt is included (not the whole course)
  * to keep token usage bounded.
  */
+/** Overrides the "answer in the user's language" default when the interface
+ *  language and the question language disagree (e.g. an English UI quoting a
+ *  Chinese course excerpt). */
+export const LANGUAGE_DIRECTIVES: Record<"zh" | "en", string> = {
+  zh: "\n\n# 输出语言\n无论上文引用何种语言，本次回答必须使用简体中文（数学公式与代码标识符保持原文）。",
+  en: "\n\n# Output language\nRegardless of the language of the quoted course material above, answer in English. Keep mathematical notation, formulas and code identifiers as they are.",
+};
+
 export function buildTutorSystemPrompt(
   context: TutorContextPayload | undefined,
-  mode: TutorMode | undefined
+  mode: TutorMode | undefined,
+  language?: string
 ): string {
   const parts: string[] = [TUTOR_SYSTEM_PROMPT];
+  if (language) parts.push(language);
 
   if (context) {
     const ctxLines: string[] = [];

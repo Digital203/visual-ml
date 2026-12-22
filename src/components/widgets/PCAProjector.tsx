@@ -3,6 +3,46 @@
 import { useMemo, useState } from "react";
 import { mulberry32, gaussian } from "@/lib/ml/linalg";
 import { pca2d, projectPC1, reconstruct1D } from "@/lib/ml/pca";
+import { useLocale } from "@/lib/i18n/provider";
+
+const T = {
+  zh: {
+    heading2d: "原始数据（2D）：箭头 = 协方差矩阵特征向量（主方向），长度 ∝ √特征值",
+    aria2d: "PCA 主方向",
+    headingProj: "投影到 PC1：保留一维坐标 t = (x−μ)·u₁（橙色为重建位置，虚线为损失掉的垂直误差）",
+    ariaStrip: "一维投影分布",
+    stripLabel: "第一主成分得分（1D 数据）",
+    angle: "数据旋转角",
+    angleAria: "数据旋转角",
+    stretch: "主方向拉伸（信号强度）",
+    stretchAria: "拉伸强度",
+    showProj: "显示投影线与重建点",
+    reshuffle: "换一批数据",
+    variance: "方差解释比",
+    noteBold: "观察什么：",
+    note1: "拖动旋转角，数据形状不变，但 PCA 找到的 PC1",
+    note2: "始终跟着数据的最大方差方向走",
+    note3: "——主方向不依赖坐标轴。拉伸调大时 λ₁ 增大、PC1 解释比逼近 100%， 意味着一个维度就几乎装下了全部信息：这就是降维的理论依据（保留方差最大化 ⟺ 重建误差最小化）。",
+  },
+  en: {
+    heading2d: "Raw data (2D): arrows = eigenvectors of the covariance matrix (principal directions), length ∝ √eigenvalue",
+    aria2d: "PCA principal directions",
+    headingProj: "Projected onto PC1: keep the 1-D coordinate t = (x−μ)·u₁ (orange = reconstructed position, dashed gap = vertical error lost)",
+    ariaStrip: "1-D projection distribution",
+    stripLabel: "First principal component scores (1-D data)",
+    angle: "Data rotation",
+    angleAria: "Data rotation angle",
+    stretch: "Stretch along principal direction (signal strength)",
+    stretchAria: "Stretch strength",
+    showProj: "Show projection lines and reconstructions",
+    reshuffle: "New data",
+    variance: "Explained variance",
+    noteBold: "What to look for: ",
+    note1: "Rotate the data: its shape is unchanged, yet the PC1 found by PCA",
+    note2: "always follows the direction of maximum variance",
+    note3: " — principal directions do not depend on the coordinate axes. As stretch grows, λ₁ increases and PC1's explained ratio approaches 100%, meaning one dimension carries almost all the information: this is the theoretical basis of dimensionality reduction (maximise retained variance ⟺ minimise reconstruction error).",
+  },
+} as const;
 
 const W = 400;
 const H = 320;
@@ -29,6 +69,8 @@ const toPx = (x: number, y: number): [number, number] => [
 ];
 
 export function PCAProjector() {
+  const { locale } = useLocale();
+  const t = T[locale];
   const [seed, setSeed] = useState(9);
   const [angle, setAngle] = useState(35);
   const [stretch, setStretch] = useState(1.9);
@@ -63,10 +105,8 @@ export function PCAProjector() {
     <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
         <div>
-          <div className="mb-1.5 text-xs font-semibold">
-            原始数据（2D）：箭头 = 协方差矩阵特征向量（主方向），长度 ∝ √特征值
-          </div>
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-lg border border-border bg-white" role="img" aria-label="PCA 主方向">
+          <div className="mb-1.5 text-xs font-semibold">{t.heading2d}</div>
+          <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-lg border border-border bg-white" role="img" aria-label={t.aria2d}>
             {/* principal line extended */}
             <line
               x1={toPx(pca.mean[0] - pca.vectors[0][0] * 5, pca.mean[1] - pca.vectors[0][1] * 5)[0]}
@@ -104,10 +144,8 @@ export function PCAProjector() {
           </svg>
 
           <div className="mt-4">
-            <div className="mb-1.5 text-xs font-semibold">
-              投影到 PC1：保留一维坐标 t = (x−μ)·u₁（橙色为重建位置，虚线为损失掉的垂直误差）
-            </div>
-            <svg viewBox={`0 0 ${S_W} ${S_H}`} className="w-full rounded-lg border border-border bg-white" role="img" aria-label="一维投影分布">
+            <div className="mb-1.5 text-xs font-semibold">{t.headingProj}</div>
+            <svg viewBox={`0 0 ${S_W} ${S_H}`} className="w-full rounded-lg border border-border bg-white" role="img" aria-label={t.ariaStrip}>
               <line x1="14" y1={S_H - 34} x2={S_W - 14} y2={S_H - 34} stroke="#a1a1aa" strokeWidth="1" />
               {proj.map((t, i) => (
                 <line
@@ -126,7 +164,7 @@ export function PCAProjector() {
                 <circle key={`c-${i}`} cx={stripX(t)} cy={S_H - 34} r="2.2" fill="#e0662a" opacity="0.75" />
               ))}
               <text x={S_W / 2} y={S_H - 4} fontSize="9" textAnchor="middle" fill="#71717a">
-                第一主成分得分（1D 数据）
+                {t.stripLabel}
               </text>
             </svg>
           </div>
@@ -135,7 +173,7 @@ export function PCAProjector() {
         <div className="space-y-4">
           <div>
             <div className="mb-1 flex justify-between text-xs">
-              <span className="text-foreground-muted">数据旋转角</span>
+              <span className="text-foreground-muted">{t.angle}</span>
               <span className="font-mono">{angle}°</span>
             </div>
             <input
@@ -146,12 +184,12 @@ export function PCAProjector() {
               step={1}
               value={angle}
               onChange={(e) => setAngle(Number(e.target.value))}
-              aria-label="数据旋转角"
+              aria-label={t.angleAria}
             />
           </div>
           <div>
             <div className="mb-1 flex justify-between text-xs">
-              <span className="text-foreground-muted">主方向拉伸（信号强度）</span>
+              <span className="text-foreground-muted">{t.stretch}</span>
               <span className="font-mono">{stretch.toFixed(1)}</span>
             </div>
             <input
@@ -162,7 +200,7 @@ export function PCAProjector() {
               step={0.1}
               value={stretch}
               onChange={(e) => setStretch(Number(e.target.value))}
-              aria-label="拉伸强度"
+              aria-label={t.stretchAria}
             />
           </div>
           <label className="flex items-center gap-2 text-xs text-foreground-muted">
@@ -172,19 +210,19 @@ export function PCAProjector() {
               onChange={(e) => setShowProjections(e.target.checked)}
               className="accent-[var(--accent)]"
             />
-            显示投影线与重建点
+            {t.showProj}
           </label>
           <button
             type="button"
             onClick={() => setSeed((s) => s + 1)}
             className="rounded-md border border-border px-3 py-1.5 text-xs text-foreground-muted hover:border-border-strong"
           >
-            换一批数据
+            {t.reshuffle}
           </button>
 
           {/* explained variance */}
           <div className="rounded-lg border border-border bg-surface p-3">
-            <div className="mb-2 text-xs font-semibold">方差解释比</div>
+            <div className="mb-2 text-xs font-semibold">{t.variance}</div>
             {[0, 1].map((i) => (
               <div key={i} className="mb-2 flex items-center gap-2 text-[11px]">
                 <span className="w-8" style={{ color: i === 0 ? "#2b46c8" : "#cf3a6b" }}>
@@ -213,9 +251,10 @@ export function PCAProjector() {
           </div>
 
           <div className="rounded-lg border border-border bg-surface-subtle/40 px-3 py-2 text-[11px] leading-relaxed text-foreground-muted">
-            <b className="text-foreground">观察什么：</b>拖动旋转角，数据形状不变，但 PCA 找到的 PC1
-            <b>始终跟着数据的最大方差方向走</b>——主方向不依赖坐标轴。拉伸调大时 λ₁ 增大、PC1 解释比逼近 100%，
-            意味着一个维度就几乎装下了全部信息：这就是降维的理论依据（保留方差最大化 ⟺ 重建误差最小化）。
+            <b className="text-foreground">{t.noteBold}</b>
+            {t.note1}
+            <b>{t.note2}</b>
+            {t.note3}
           </div>
         </div>
       </div>

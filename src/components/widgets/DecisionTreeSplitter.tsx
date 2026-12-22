@@ -3,12 +3,66 @@
 import { useMemo, useState } from "react";
 import { mulberry32, gaussian } from "@/lib/ml/linalg";
 import { splitAt, sweepSplits, type SplitSample } from "@/lib/ml/tree";
+import { useLocale } from "@/lib/i18n/provider";
 
 const W = 640;
 const H = 300;
 const X_MIN = 0;
 const X_MAX = 10;
 const AXIS_Y = 150;
+
+const T = {
+  zh: {
+    criterionLabel: "不纯度准则",
+    giniBtn: "基尼不纯度 Gini",
+    entropyBtn: "信息熵 Entropy",
+    newData: "换一批数据",
+    jumpBest: (t: string) => `跳到最优分裂 t = ${t}`,
+    clickHint: "点击散点图任意位置移动分裂阈值",
+    svgAria: "一维特征上的分裂阈值",
+    leftChildSvg: "左子节点：x ≤ t",
+    rightChildSvg: "右子节点：x > t",
+    gainCurveCaption: "信息增益曲线（随阈值变化）",
+    leftChild: "左子节点",
+    rightChild: "右子节点",
+    nodeCount: (n: number, pct: number) => `n=${n}（${pct}%）`,
+    emptyNode: "空节点",
+    giniMetric: "基尼不纯度",
+    entropyMetric: "熵",
+    parentGini: "父节点 基尼",
+    parentEntropy: "父节点 熵",
+    subtractChildren: "↓ 减去加权子节点不纯度",
+    infoGain: (v: string) => `信息增益 = ${v}`,
+    observeLabel: "观察什么：",
+    observeBody:
+      "把阈值拖到两个类别混杂最少的间隙处（紫色增益曲线的峰顶）， 信息增益达到最大——这就是 CART 在每个节点做的穷举搜索。把阈值混进类别中间时，两个子节点都不纯，增益塌陷。 蓝/橙小条显示每个子节点内两类样本的占比：越单色越「纯」。",
+  },
+  en: {
+    criterionLabel: "Impurity criterion",
+    giniBtn: "Gini impurity",
+    entropyBtn: "Entropy",
+    newData: "New sample",
+    jumpBest: (t: string) => `Jump to best split t = ${t}`,
+    clickHint: "Click anywhere on the scatter to move the split threshold",
+    svgAria: "Split threshold on a one-dimensional feature",
+    leftChildSvg: "Left child: x ≤ t",
+    rightChildSvg: "Right child: x > t",
+    gainCurveCaption: "Information gain curve (vs threshold)",
+    leftChild: "Left child",
+    rightChild: "Right child",
+    nodeCount: (n: number, pct: number) => `n=${n} (${pct}%)`,
+    emptyNode: "Empty node",
+    giniMetric: "Gini impurity",
+    entropyMetric: "Entropy",
+    parentGini: "Parent Gini",
+    parentEntropy: "Parent entropy",
+    subtractChildren: "↓ minus weighted child impurity",
+    infoGain: (v: string) => `Information gain = ${v}`,
+    observeLabel: "What to look for: ",
+    observeBody:
+      "Drag the threshold into the gap where the two classes mix the least (the peak of the purple gain curve) and the information gain reaches its maximum — that is exactly the exhaustive search CART runs at every node. Drop the threshold in the middle of a class and both children stay impure, so the gain collapses. The blue/orange bars show the class mix inside each child: the more monochrome, the purer.",
+  },
+} as const;
 
 const toPx = (x: number): number => ((x - X_MIN) / (X_MAX - X_MIN)) * (W - 60) + 30;
 
@@ -32,6 +86,8 @@ function genData(seed: number): SplitSample[] {
 const LABEL_COLOR = ["#2563eb", "#e0662a"];
 
 export function DecisionTreeSplitter() {
+  const { locale } = useLocale();
+  const t = T[locale];
   const [seed, setSeed] = useState(3);
   const [criterion, setCriterion] = useState<"gini" | "entropy">("gini");
   const [threshold, setThreshold] = useState(5.1);
@@ -80,11 +136,11 @@ export function DecisionTreeSplitter() {
         <div className="mb-1 flex items-center justify-between text-xs">
           <span className="font-semibold">{name}</span>
           <span className="font-mono text-[10px] text-foreground-faint">
-            n={n}（{Math.round(share * 100)}%）
+            {t.nodeCount(n, Math.round(share * 100))}
           </span>
         </div>
         {n === 0 ? (
-          <div className="py-3 text-center text-[11px] text-foreground-faint">空节点</div>
+          <div className="py-3 text-center text-[11px] text-foreground-faint">{t.emptyNode}</div>
         ) : (
           <>
             <div className="flex h-5 w-full overflow-hidden rounded">
@@ -103,7 +159,7 @@ export function DecisionTreeSplitter() {
             </div>
             <div className="mt-1.5 flex justify-between text-[11px]">
               <span className="text-foreground-muted">
-                {criterion === "gini" ? "基尼不纯度" : "熵"}
+                {criterion === "gini" ? t.giniMetric : t.entropyMetric}
               </span>
               <span className="font-mono">{impurity.toFixed(3)}</span>
             </div>
@@ -123,7 +179,7 @@ export function DecisionTreeSplitter() {
   return (
     <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center gap-3 text-xs">
-        <span className="font-medium text-foreground-muted">不纯度准则</span>
+        <span className="font-medium text-foreground-muted">{t.criterionLabel}</span>
         {(["gini", "entropy"] as const).map((c) => (
           <button
             key={c}
@@ -135,7 +191,7 @@ export function DecisionTreeSplitter() {
                 : "border-border text-foreground-muted hover:border-border-strong"
             }`}
           >
-            {c === "gini" ? "基尼不纯度 Gini" : "信息熵 Entropy"}
+            {c === "gini" ? t.giniBtn : t.entropyBtn}
           </button>
         ))}
         <button
@@ -143,7 +199,7 @@ export function DecisionTreeSplitter() {
           onClick={() => setSeed((s) => s + 1)}
           className="rounded-md border border-border px-2.5 py-1 text-foreground-muted hover:border-border-strong"
         >
-          换一批数据
+          {t.newData}
         </button>
         {best && (
           <button
@@ -151,10 +207,10 @@ export function DecisionTreeSplitter() {
             onClick={() => setThreshold(Number(best.t.toFixed(2)))}
             className="rounded-md bg-accent px-2.5 py-1 font-medium text-white hover:bg-accent-hover"
           >
-            跳到最优分裂 t = {best.t.toFixed(2)}
+            {t.jumpBest(best.t.toFixed(2))}
           </button>
         )}
-        <span className="ml-auto text-[11px] text-foreground-faint">点击散点图任意位置移动分裂阈值</span>
+        <span className="ml-auto text-[11px] text-foreground-faint">{t.clickHint}</span>
       </div>
 
       {/* 1D scatter with draggable threshold */}
@@ -163,7 +219,7 @@ export function DecisionTreeSplitter() {
         className="w-full cursor-crosshair rounded-lg border border-border bg-surface-subtle/40 select-none"
         onClick={onScatterClick}
         role="img"
-        aria-label="一维特征上的分裂阈值"
+        aria-label={t.svgAria}
       >
         <line x1="20" y1={AXIS_Y} x2={W - 20} y2={AXIS_Y} stroke="#a1a1aa" strokeWidth="1" />
         {[0, 2, 4, 6, 8, 10].map((t) => (
@@ -201,12 +257,12 @@ export function DecisionTreeSplitter() {
             />
           );
         })}
-        <text x="36" y="26" fontSize="10" fill="#2b46c8" fontWeight="600">左子节点：x ≤ t</text>
-        <text x={W - 36} y={AXIS_Y + 44} fontSize="10" fill="#e0662a" fontWeight="600" textAnchor="end">右子节点：x &gt; t</text>
+        <text x="36" y="26" fontSize="10" fill="#2b46c8" fontWeight="600">{t.leftChildSvg}</text>
+        <text x={W - 36} y={AXIS_Y + 44} fontSize="10" fill="#e0662a" fontWeight="600" textAnchor="end">{t.rightChildSvg}</text>
 
         {/* gain curve */}
         <text x="30" y={H - 40} fontSize="10" fill="#71717a">
-          信息增益曲线（随阈值变化）
+          {t.gainCurveCaption}
         </text>
         <polyline points={curvePts} fill="none" stroke="#7a3fc4" strokeWidth="1.6" />
         <line x1={toPx(threshold)} y1={245} x2={toPx(threshold)} y2={H - 10} stroke="#0f172a" strokeWidth="1" strokeDasharray="3 3" />
@@ -222,12 +278,12 @@ export function DecisionTreeSplitter() {
 
       {/* decomposition */}
       <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1.2fr_1fr]">
-        {purityBar("左子节点", split.left, criterion === "gini" ? split.leftGini : split.leftEntropy, split.leftShare)}
+        {purityBar(t.leftChild, split.left, criterion === "gini" ? split.leftGini : split.leftEntropy, split.leftShare)}
 
         <div className="flex flex-col justify-center rounded-lg border-2 border-accent/30 bg-accent-soft/40 p-3 text-center">
-          <div className="text-[11px] text-foreground-muted">父节点 {criterion === "gini" ? "基尼" : "熵"}</div>
+          <div className="text-[11px] text-foreground-muted">{criterion === "gini" ? t.parentGini : t.parentEntropy}</div>
           <div className="font-mono text-lg font-semibold">{parent.toFixed(3)}</div>
-          <div className="my-1 text-[11px] text-foreground-faint">↓ 减去加权子节点不纯度</div>
+          <div className="my-1 text-[11px] text-foreground-faint">{t.subtractChildren}</div>
           <div className="text-[11px] text-foreground-muted">
             = {split.leftShare.toFixed(2)} × {Math.max(0, split.leftShare > 0 ? (criterion === "gini" ? split.leftGini : split.leftEntropy) : 0).toFixed(3)}
             {" + "}
@@ -237,17 +293,16 @@ export function DecisionTreeSplitter() {
             <div className="h-full bg-success" style={{ width: `${(1 - metric / maxGain) * 100}%` }} />
           </div>
           <div className="mt-1 font-mono text-sm font-bold text-accent">
-            信息增益 = {gain.toFixed(3)}
+            {t.infoGain(gain.toFixed(3))}
           </div>
         </div>
 
-        {purityBar("右子节点", split.right, criterion === "gini" ? split.rightGini : split.rightEntropy, split.rightShare)}
+        {purityBar(t.rightChild, split.right, criterion === "gini" ? split.rightGini : split.rightEntropy, split.rightShare)}
       </div>
 
       <div className="mt-4 rounded-lg border border-border bg-surface-subtle/40 px-3 py-2 text-[11px] leading-relaxed text-foreground-muted">
-        <b className="text-foreground">观察什么：</b>把阈值拖到两个类别混杂最少的间隙处（紫色增益曲线的峰顶），
-        信息增益达到最大——这就是 CART 在每个节点做的穷举搜索。把阈值混进类别中间时，两个子节点都不纯，增益塌陷。
-        蓝/橙小条显示每个子节点内两类样本的占比：越单色越「纯」。
+        <b className="text-foreground">{t.observeLabel}</b>
+        {t.observeBody}
       </div>
     </div>
   );

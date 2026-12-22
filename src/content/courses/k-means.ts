@@ -7,8 +7,11 @@ export const kMeansCourse: Course = {
   title: "K-means Clustering",
   titleZh: "K 均值聚类",
   tagline: "在无标签数据中寻找 k 个中心，让簇内距离最小",
+  taglineEn: "Find k centers in unlabeled data that minimize within-cluster distances",
   description:
     "理解 K-means 的交替优化过程：分配样本到最近中心、再更新中心为簇均值，以及它的收敛性质、缺陷与初始化的重要性。",
+  descriptionEn:
+    "Understand K-means' alternating optimization: assign samples to the nearest center, then update each center to its cluster mean — plus its convergence properties, failure modes, and why initialization matters.",
   difficulty: "beginner",
   estimatedMinutes: 25,
   nodeIds: ["ml-kmeans"],
@@ -27,6 +30,12 @@ export const kMeansCourse: Course = {
         "理解初始化敏感性、K 值选择（肘部法/轮廓系数）与算法局限。",
         "在交互实验中观察聚类中心移动与样本重新分配的过程。",
       ],
+      itemsEn: [
+        "Understand the K-means objective (within-cluster sum of squares) and why it is a non-convex joint optimization problem.",
+        "Fully describe the two-step \"assign — update\" iteration of Lloyd's algorithm and explain why it converges monotonically.",
+        "Understand sensitivity to initialization, choosing K (elbow method / silhouette score), and the algorithm's limitations.",
+        "Watch centroids move and samples get reassigned in the interactive experiment.",
+      ],
     },
     {
       id: "motivation",
@@ -41,6 +50,15 @@ export const kMeansCourse: Course = {
 - **广泛用作预处理**：向量量化、图像压缩、特征提取（Bag of Visual Words）、RAG 中的聚类索引等。
 
 它也是理解「目标函数 + 交替优化」范式的绝佳例子（EM 算法的硬分配版本）。`,
+      markdownEn: `Huge amounts of real-world data come **without labels**: how many groups do customers fall into by purchasing behavior? Which cell types exist in single-cell sequencing? Which conformational clusters appear in protein structure fragments?
+
+Clustering answers "automatically discover the group structure hidden in data". K-means is the most classic and most widely used method:
+
+- **Simple intuition**: each cluster is represented by its center (centroid), and each sample belongs to the nearest center;
+- **Computationally efficient**: each iteration only needs distances and averages, complexity $O(nkd)$, suitable for large-scale data;
+- **Widely used as preprocessing**: vector quantization, image compression, feature extraction (Bag of Visual Words), clustered indexes in RAG, and more.
+
+It is also a perfect example of the "objective function + alternating optimization" paradigm (the hard-assignment version of the EM algorithm).`,
     },
     {
       id: "intuition",
@@ -59,6 +77,19 @@ export const kMeansCourse: Course = {
 - 更新步骤固定归属时，簇的均值正是使该簇平方误差最小的点（对均值求导可得）。
 
 两者交替，目标函数**只降不升**，因此必然收敛——但只会收敛到**局部最优**，初始中心放得不同，结果可能完全不同。`,
+      markdownEn: `Imagine placing $k$ "service desks" in a hall scattered with people: everyone walks to the nearest desk, then you move each desk to the **exact center** of the crowd it serves. Repeat this process:
+
+1. **Assign**: each person decides which desk is closest;
+2. **Update**: each desk moves to the centroid of the people it serves;
+3. Stop when the desks stop moving (or move negligibly).
+
+That is K-means. Intuitively, it minimizes "the sum of squared distances from each person to their own desk" — the **Within-Cluster Sum of Squares (WCSS / inertia)**.
+
+**Two key intuitions**:
+- In the assignment step, with the centers fixed, assigning each sample to the nearest center is clearly optimal;
+- In the update step, with assignments fixed, the cluster mean is exactly the point minimizing that cluster's squared error (obtainable by differentiating with respect to the mean).
+
+Alternating between them makes the objective **decrease monotonically**, so the algorithm must converge — but only to a **local optimum**. Place the initial centers differently and the result can be completely different.`,
     },
     {
       id: "concepts",
@@ -71,6 +102,14 @@ export const kMeansCourse: Course = {
         "**初始化**：随机初始中心可能陷入差的局部最优；**k-means++** 让初始中心彼此远离，显著改善结果。",
         "**K 的选择**：肘部法（inertia 下降骤缓处）或轮廓系数（silhouette），但没有绝对标准。",
         "**局限**：假设簇为凸、大致球形且规模相近；对异常值敏感；需要事先给定 $K$。",
+      ],
+      itemsEn: [
+        "**Centroid**: the mean vector of all samples in a cluster, $\\mu_k = \\frac{1}{|C_k|}\\sum_{x\\in C_k} x$.",
+        "**Objective (Inertia)**: $J = \\sum_{k=1}^{K}\\sum_{x\\in C_k}\\|x - \\mu_k\\|^2$; smaller means tighter clusters.",
+        "**Lloyd's algorithm**: alternate \"assign samples to the nearest centroid\" and \"recompute centroids\" until convergence.",
+        "**Initialization**: random initial centers can land in a bad local optimum; **k-means++** spreads the initial centers apart, markedly improving results.",
+        "**Choosing K**: the elbow method (where inertia's drop flattens) or the silhouette score, but there is no absolute standard.",
+        "**Limitations**: assumes convex, roughly spherical clusters of similar size; sensitive to outliers; requires $K$ up front.",
       ],
     },
     {
@@ -107,6 +146,36 @@ $$c_i \\leftarrow \\arg\\min_{k} \\|x_i - \\mu_k\\|^2$$
 2. 之后的每个中心以概率正比于 $D(x)^2$ 抽样，其中 $D(x)$ 是 $x$ 到已选最近中心的距离。
 
 这使初始化倾向于分散并覆盖数据，期望上可证明其近似比 $O(\\log K)$，实践中多次运行取最优即可。`,
+      markdownEn: `### 1. The optimization objective
+
+Given samples $\\{x_1, \\dots, x_n\\} \\subset \\mathbb{R}^d$ and a cluster count $K$, we want cluster assignments $c_i \\in \\{1,\\dots,K\\}$ and centroids $\\mu_1,\\dots,\\mu_K$ that minimize
+
+$$J(c, \\mu) = \\sum_{i=1}^{n} \\|x_i - \\mu_{c_i}\\|^2$$
+
+This is a **mixed discrete–continuous** non-convex optimization problem: jointly optimizing all assignments and all centroids is NP-hard; Lloyd's algorithm alternates between the two and guarantees monotone decrease.
+
+### 2. Why both steps are optimal
+
+**Update step** (assignments $c_i$ fixed): $J$ is quadratic in $\\mu_k$; setting the derivative to zero:
+
+$$\\frac{\\partial J}{\\partial \\mu_k} = 2 \\sum_{i: c_i = k} (\\mu_k - x_i) = 0 \\;\\Rightarrow\\; \\mu_k = \\frac{1}{|C_k|}\\sum_{i\\in C_k} x_i$$
+
+so the cluster mean really is the minimizer of that cluster's sum of squared distances.
+
+**Assignment step** (centroids fixed): each sample independently picks the nearest centroid, which plainly minimizes its term $\\|x_i - \\mu_k\\|^2$:
+
+$$c_i \\leftarrow \\arg\\min_{k} \\|x_i - \\mu_k\\|^2$$
+
+Hence neither step can increase $J$; since only finitely many assignments exist, the algorithm converges to a local optimum in a finite number of steps.
+
+### 3. Initialization: k-means++
+
+With random initial centers, two centers may land near the same cluster, yielding a poor partition. k-means++ selects centers one at a time:
+
+1. Pick the first center uniformly at random from the data points;
+2. Pick each subsequent center with probability proportional to $D(x)^2$, where $D(x)$ is the distance from $x$ to the nearest already-chosen center.
+
+This makes the initialization spread out and cover the data; provably it achieves an approximation ratio of $O(\\log K)$ in expectation, and in practice just run it several times and keep the best.`,
     },
     {
       id: "visual",
@@ -117,6 +186,11 @@ $$c_i \\leftarrow \\arg\\min_{k} \\|x_i - \\mu_k\\|^2$$
 - 每一轮**分配**时，你可以看到样本颜色随着质心位置而改变：有些原本属于 A 簇的点划给了更近的 B 簇；
 - 每一轮**更新**时，质心移动到本簇样本的均值位置，轨迹往往是逐渐平缓的曲线；
 - 当质心不再移动（或轨迹几乎重合），迭代停止，此时对应的簇划分即目标函数的一个局部极小值。`,
+      markdownEn: `Each colored point in the visualization is a sample; its color shows the cluster it currently belongs to. The large outlined dots are the cluster centroids.
+
+- In each **assignment** round, sample colors change as the centroids move: some points originally in cluster A switch to the nearer cluster B;
+- In each **update** round, each centroid moves to the mean position of its cluster's samples, tracing curves that gradually flatten out;
+- When the centroids stop moving (or their traces nearly coincide), the iteration stops, and the resulting partition is a local minimum of the objective.`,
     },
     {
       id: "experiment",
@@ -125,6 +199,8 @@ $$c_i \\leftarrow \\arg\\min_{k} \\|x_i - \\mu_k\\|^2$$
       widget: "kmeans",
       markdown:
         "在 K-means 模拟器中调整聚类数 $K$、更换数据集并单步 / 自动运行，观察质心移动轨迹与样本重新分配；点击 Reset 可以反复对比不同随机初始化的结果。",
+      markdownEn:
+        "In the K-means simulator, adjust the number of clusters $K$, switch datasets, and run step-by-step or automatically while watching centroid trajectories and sample reassignments; hit Reset to repeatedly compare results from different random initializations.",
     },
     {
       id: "code",
@@ -174,6 +250,50 @@ print("centers:", np.round(centers, 2))
 \`\`\`
 
 > 实际使用 \`sklearn.cluster.KMeans(n_clusters=3, init="k-means++", n_init=10)\`；\`n_init\` 表示用不同初始化运行多次取 inertia 最小的一次。`,
+      markdownEn: `\`\`\`python
+import numpy as np
+
+def kmeans(X, k, iters=100, seed=0):
+    rng = np.random.default_rng(seed)
+    # k-means++ initialization
+    centers = [X[rng.integers(len(X))]]
+    for _ in range(1, k):
+        d2 = np.min([
+            np.sum((X - c) ** 2, axis=1) for c in centers
+        ], axis=0)
+        prob = d2 / d2.sum()
+        centers.append(X[rng.choice(len(X), p=prob)])
+    centers = np.array(centers)
+
+    for _ in range(iters):
+        # 1) assign: each sample finds its nearest centroid
+        dists = np.linalg.norm(X[:, None, :] - centers[None, :, :], axis=2)
+        labels = dists.argmin(axis=1)
+        # 2) update: centroid = mean of its cluster
+        new_centers = np.array([
+            X[labels == j].mean(axis=0) if np.any(labels == j) else centers[j]
+            for j in range(k)
+        ])
+        if np.allclose(new_centers, centers):
+            break
+        centers = new_centers
+
+    inertia = sum(
+        np.sum((X[labels == j] - centers[j]) ** 2) for j in range(k)
+    )
+    return centers, labels, inertia
+
+rng = np.random.default_rng(0)
+X = np.vstack([
+    rng.normal(-2, 0.5, (100, 2)),
+    rng.normal( 2, 0.5, (100, 2)),
+    rng.normal([0, 3], 0.5, (100, 2)),
+])
+centers, labels, inertia = kmeans(X, k=3)
+print("centers:", np.round(centers, 2))
+\`\`\`
+
+> In practice use \`sklearn.cluster.KMeans(n_clusters=3, init="k-means++", n_init=10)\`; \`n_init\` means running with different initializations several times and keeping the run with the smallest inertia.`,
     },
     {
       id: "applications",
@@ -184,6 +304,11 @@ print("centers:", np.round(centers, 2))
 - **生物信息学与结构生物学**：蛋白质构象系综的聚类、基因共表达模块划分。
 - **向量检索与压缩**：对嵌入向量做聚类以加快近似最近邻搜索（IVF）；作为向量量化（VQ）的码本学习。
 - **注意事项**：k-means 依赖欧氏距离，先做特征标准化很重要；若簇不是球形的，考虑 GMM（软分配）、DBSCAN 或层次聚类；也可使用 K-medoids 提高对离群点的鲁棒性。`,
+      markdownEn: `- **Customer segmentation**: using features such as purchase frequency, amount, and recency to automatically group users into business-meaningful segments.
+- **Single-cell and image analysis**: clustering reduced-dimension cell expression profiles to identify cell types; color quantization in images (compress a picture to K representative colors).
+- **Bioinformatics and structural biology**: clustering protein conformational ensembles, and partitioning gene co-expression modules.
+- **Vector retrieval and compression**: clustering embedding vectors to speed up approximate nearest-neighbor search (IVF); learning codebooks for vector quantization (VQ).
+- **Caveats**: k-means relies on Euclidean distance, so feature standardization first is important; if clusters are not spherical, consider GMMs (soft assignment), DBSCAN, or hierarchical clustering; K-medoids improves robustness to outliers.`,
     },
     {
       id: "check",
@@ -230,6 +355,47 @@ print("centers:", np.round(centers, 2))
             "k-means++ 根据到最近已选中心的距离平方加权抽样新的中心，因而更分散，减少「两个中心落入同一簇」的坏初始化，但并不能保证全局最优。",
         },
       ],
+      quizEn: [
+        {
+          id: "km-q1",
+          question: "In the Lloyd algorithm for K-means, what does the \"update\" step set each cluster's centroid to?",
+          options: [
+            "The position of the first sample in the cluster",
+            "The mean vector of all samples in the cluster",
+            "The global mean of all data",
+            "The sample in the cluster farthest from the center",
+          ],
+          correctIndex: 1,
+          explanation:
+            "With cluster membership fixed, the μ minimizing ∑‖x−μ‖² is exactly the mean of the cluster's samples (obtained by differentiating with respect to μ and setting it to zero).",
+        },
+        {
+          id: "km-q2",
+          question: "Why can K-means only guarantee convergence to a local optimum?",
+          options: [
+            "Because the objective function is concave",
+            "Because it is an alternating optimization: each step decreases the objective, but different initial centroids can settle at different local minima",
+            "Because it uses stochastic gradient descent",
+            "Because the distances cannot be computed",
+          ],
+          correctIndex: 1,
+          explanation:
+            "Each Lloyd iteration monotonically decreases J and converges in finitely many steps, but J is discrete and non-convex in the assignments, so the result depends on initialization; this motivates k-means++ and the multiple restarts of n_init.",
+        },
+        {
+          id: "km-q3",
+          question: "Compared with random initialization, what is the core improvement of k-means++?",
+          options: [
+            "It makes initial centroids tend to spread apart, covering different regions of the data",
+            "It guarantees finding the global optimum",
+            "It removes the need to specify K",
+            "It replaces Euclidean distance with cosine distance",
+          ],
+          correctIndex: 0,
+          explanation:
+            "k-means++ samples each new center with weights proportional to the squared distance to the nearest already-chosen center, so the seeds are more spread out, reducing bad initializations where \"two centers land in the same cluster\" — though the global optimum is still not guaranteed.",
+        },
+      ],
     },
     {
       id: "summary",
@@ -241,6 +407,12 @@ print("centers:", np.round(centers, 2))
         "初始化敏感：k-means++ 与多次重启（n_init）可显著改善；K 需通过肘部法、轮廓系数等选择。",
         "假设球形簇、对异常值敏感；特征标准化很重要。",
       ],
+      itemsEn: [
+        "K-means minimizes the within-cluster sum of squares $J=\\sum_k\\sum_{x\\in C_k}\\|x-\\mu_k\\|^2$.",
+        "Lloyd's algorithm alternates two steps: assign to the nearest centroid → update centroids to cluster means; each step monotonically lowers J, converging to a local optimum.",
+        "Sensitive to initialization: k-means++ and multiple restarts (n_init) markedly improve results; K must be chosen via the elbow method, silhouette score, and similar tools.",
+        "Assumes spherical clusters and is sensitive to outliers; feature standardization matters.",
+      ],
     },
     {
       id: "related",
@@ -248,6 +420,8 @@ print("centers:", np.round(centers, 2))
       title: "Related Concepts · 相关知识",
       markdown:
         "K-means 是 EM 算法在高斯混合模型取「硬分配 + 各向同性等方差」时的特例；聚类评估常配合 PCA 可视化与轮廓系数。",
+      markdownEn:
+        "K-means is a special case of the EM algorithm for Gaussian mixture models under \"hard assignment + isotropic, equal covariance\"; clustering evaluation is usually paired with PCA visualization and the silhouette score.",
       relatedNodes: ["math-vector-matrix", "ml-clustering", "ml-pca"],
     },
   ],

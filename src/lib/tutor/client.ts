@@ -1,13 +1,23 @@
 "use client";
 
-import { buildTutorSystemPrompt, trimHistory, type ChatTurn, type TutorContextPayload } from "@/lib/tutor/prompt";
+import {
+  LANGUAGE_DIRECTIVES,
+  buildTutorSystemPrompt,
+  trimHistory,
+  type ChatTurn,
+  type TutorContextPayload,
+} from "@/lib/tutor/prompt";
 import type { DirectLLMConfig } from "@/lib/tutor/types";
+import type { Locale } from "@/lib/i18n/config";
 import type { TutorMode } from "@/lib/types";
 
 export interface ChatRequestPayload {
   messages: ChatTurn[];
   mode?: TutorMode;
   context?: TutorContextPayload;
+  /** interface language, so the tutor answers in it regardless of the
+   *  language of the quoted course material */
+  locale?: Locale;
 }
 
 /** Stream through the server proxy (API key stays server-side). */
@@ -56,7 +66,7 @@ export async function streamViaBrowser(
     stream: true,
     temperature: 0.6,
     messages: [
-      { role: "system", content: buildTutorSystemPrompt(payload.context, payload.mode) },
+      { role: "system", content: buildTutorSystemPrompt(payload.context, payload.mode, payload.locale ? LANGUAGE_DIRECTIVES[payload.locale] : undefined) },
       ...history,
     ],
   };

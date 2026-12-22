@@ -9,9 +9,62 @@ import {
   type NetworkConfig,
 } from "@/lib/ml/nn";
 import { Play, RotateCcw, Plus, Minus } from "lucide-react";
+import { useLocale } from "@/lib/i18n/provider";
 
 const DOMAIN = 3.2; // world coords [-DOMAIN, DOMAIN] mapped to canvas
 const CANVAS_SIZE = 420;
+
+const T = {
+  zh: {
+    canvasAria: "决策边界可视化",
+    canvasLegend: "背景：模型预测概率（蓝→橙） · 白线：决策边界",
+    trainLoss: "训练损失",
+    trainAcc: "训练准确率",
+    testLoss: "测试损失",
+    testAcc: "测试准确率",
+    dataset: "数据集",
+    archTitle: (n: number) => `隐藏层结构（参数量 ${n}）`,
+    layer: "层",
+    lessNeurons: "减少神经元",
+    moreNeurons: "增加神经元",
+    activation: "激活函数",
+    learningRate: "学习率",
+    epochs: "训练轮数",
+    batchSize: "批大小",
+    l2: "L2 正则",
+    noise: "数据噪声",
+    retrain: "重新初始化并训练",
+    reset: "重置",
+    retrainNote:
+      "所有参数变化都会立即用真实的前向 / 反向传播重新训练网络并重绘决策边界。",
+    lossCurveTitle: "训练损失曲线（每个 epoch 的平均二元交叉熵）",
+  },
+  en: {
+    canvasAria: "Decision boundary visualization",
+    canvasLegend:
+      "Background: model predicted probability (blue→orange) · White line: decision boundary",
+    trainLoss: "Train loss",
+    trainAcc: "Train accuracy",
+    testLoss: "Test loss",
+    testAcc: "Test accuracy",
+    dataset: "Dataset",
+    archTitle: (n: number) => `Hidden layer structure (${n} params)`,
+    layer: "layer",
+    lessNeurons: "Fewer neurons",
+    moreNeurons: "More neurons",
+    activation: "Activation",
+    learningRate: "Learning rate",
+    epochs: "Training epochs",
+    batchSize: "Batch size",
+    l2: "L2 regularization",
+    noise: "Data noise",
+    retrain: "Re-initialize & train",
+    reset: "Reset",
+    retrainNote:
+      "Every parameter change immediately retrains the network with real forward / back-propagation and redraws the decision boundary.",
+    lossCurveTitle: "Training loss curve (mean binary cross-entropy per epoch)",
+  },
+} as const;
 
 const ACTIVATIONS: { id: ActivationName; label: string }[] = [
   { id: "relu", label: "ReLU" },
@@ -20,6 +73,8 @@ const ACTIVATIONS: { id: ActivationName; label: string }[] = [
 ];
 
 export function NeuralNetworkPlayground() {
+  const { locale } = useLocale();
+  const t = T[locale];
   const [datasetId, setDatasetId] = useState<DatasetId>("xor");
   const [hidden, setHidden] = useState<number[]>([6, 4]);
   const [activation, setActivation] = useState<ActivationName>("tanh");
@@ -212,21 +267,21 @@ export function NeuralNetworkPlayground() {
               ref={canvasRef}
               className="w-full rounded-lg border border-border"
               style={{ aspectRatio: "1 / 1" }}
-              aria-label="决策边界可视化"
+              aria-label={t.canvasAria}
             />
             <div className="pointer-events-none absolute right-2 top-2 rounded bg-white/85 px-2 py-1 text-[10px] text-foreground-muted">
-              背景：模型预测概率（蓝→橙） · 白线：决策边界
+              {t.canvasLegend}
             </div>
           </div>
           <div className="mt-3 grid grid-cols-4 gap-2 text-center text-[11px]">
-            <Stat label="训练损失" value={trained ? trained.loss.toFixed(4) : "—"} />
+            <Stat label={t.trainLoss} value={trained ? trained.loss.toFixed(4) : "—"} />
             <Stat
-              label="训练准确率"
+              label={t.trainAcc}
               value={trained ? `${(trained.accuracy * 100).toFixed(0)}%` : "—"}
             />
-            <Stat label="测试损失" value={trained ? trained.testLoss.toFixed(4) : "—"} />
+            <Stat label={t.testLoss} value={trained ? trained.testLoss.toFixed(4) : "—"} />
             <Stat
-              label="测试准确率"
+              label={t.testAcc}
               value={trained ? `${(trained.testAccuracy * 100).toFixed(0)}%` : "—"}
             />
           </div>
@@ -236,7 +291,7 @@ export function NeuralNetworkPlayground() {
         <div className="space-y-4">
           {/* Dataset */}
           <div>
-            <div className="mb-1.5 text-xs font-medium text-foreground-muted">数据集</div>
+            <div className="mb-1.5 text-xs font-medium text-foreground-muted">{t.dataset}</div>
             <div className="flex flex-wrap gap-1.5">
               {DATASETS.map((d) => (
                 <button
@@ -262,7 +317,7 @@ export function NeuralNetworkPlayground() {
           <div>
             <div className="mb-1.5 flex items-center justify-between text-xs">
               <span className="font-medium text-foreground-muted">
-                隐藏层结构（参数量 {paramCount}）
+                {t.archTitle(paramCount)}
               </span>
               <div className="flex gap-1">
                 <button
@@ -271,7 +326,7 @@ export function NeuralNetworkPlayground() {
                   className="inline-flex items-center gap-0.5 rounded border border-border px-1.5 py-0.5 text-[10px] text-foreground-muted hover:border-border-strong disabled:opacity-40"
                   disabled={hidden.length <= 1}
                 >
-                  <Minus size={10} /> 层
+                  <Minus size={10} /> {t.layer}
                 </button>
                 <button
                   type="button"
@@ -279,7 +334,7 @@ export function NeuralNetworkPlayground() {
                   className="inline-flex items-center gap-0.5 rounded border border-border px-1.5 py-0.5 text-[10px] text-foreground-muted hover:border-border-strong disabled:opacity-40"
                   disabled={hidden.length >= 4}
                 >
-                  <Plus size={10} /> 层
+                  <Plus size={10} /> {t.layer}
                 </button>
               </div>
             </div>
@@ -294,7 +349,7 @@ export function NeuralNetworkPlayground() {
                     type="button"
                     onClick={() => setNeurons(idx, -1)}
                     className="rounded p-0.5 text-foreground-muted hover:bg-surface"
-                    aria-label="减少神经元"
+                    aria-label={t.lessNeurons}
                   >
                     <Minus size={11} />
                   </button>
@@ -303,7 +358,7 @@ export function NeuralNetworkPlayground() {
                     type="button"
                     onClick={() => setNeurons(idx, 1)}
                     className="rounded p-0.5 text-foreground-muted hover:bg-surface"
-                    aria-label="增加神经元"
+                    aria-label={t.moreNeurons}
                   >
                     <Plus size={11} />
                   </button>
@@ -314,7 +369,7 @@ export function NeuralNetworkPlayground() {
 
           {/* Activation */}
           <div>
-            <div className="mb-1.5 text-xs font-medium text-foreground-muted">激活函数</div>
+            <div className="mb-1.5 text-xs font-medium text-foreground-muted">{t.activation}</div>
             <div className="flex gap-1.5">
               {ACTIVATIONS.map((a) => (
                 <button
@@ -336,7 +391,7 @@ export function NeuralNetworkPlayground() {
           {/* Hyperparams */}
           <div className="grid grid-cols-2 gap-3">
             <SliderField
-              label="学习率"
+              label={t.learningRate}
               value={learningRate}
               display={String(learningRate)}
               min={0.01}
@@ -345,7 +400,7 @@ export function NeuralNetworkPlayground() {
               onChange={setLearningRate}
             />
             <SliderField
-              label="训练轮数"
+              label={t.epochs}
               value={epochs}
               display={String(epochs)}
               min={5}
@@ -354,7 +409,7 @@ export function NeuralNetworkPlayground() {
               onChange={setEpochs}
             />
             <SliderField
-              label="批大小"
+              label={t.batchSize}
               value={batchSize}
               display={String(batchSize)}
               min={4}
@@ -363,7 +418,7 @@ export function NeuralNetworkPlayground() {
               onChange={setBatchSize}
             />
             <SliderField
-              label="L2 正则"
+              label={t.l2}
               value={l2}
               display={l2.toFixed(3)}
               min={0}
@@ -372,7 +427,7 @@ export function NeuralNetworkPlayground() {
               onChange={setL2}
             />
             <SliderField
-              label="数据噪声"
+              label={t.noise}
               value={noise}
               display={noise.toFixed(2)}
               min={0.02}
@@ -388,7 +443,7 @@ export function NeuralNetworkPlayground() {
               onClick={() => setSeed((s) => s + 1)}
               className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
             >
-              <Play size={13} /> 重新初始化并训练
+              <Play size={13} /> {t.retrain}
             </button>
             <button
               type="button"
@@ -404,11 +459,11 @@ export function NeuralNetworkPlayground() {
               }}
               className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-foreground-muted hover:border-border-strong"
             >
-              <RotateCcw size={13} /> 重置
+              <RotateCcw size={13} /> {t.reset}
             </button>
           </div>
           <p className="text-[11px] text-foreground-faint">
-            所有参数变化都会立即用真实的前向 / 反向传播重新训练网络并重绘决策边界。
+            {t.retrainNote}
           </p>
         </div>
       </div>
@@ -416,7 +471,7 @@ export function NeuralNetworkPlayground() {
       {/* Loss curve */}
       <div className="mt-5">
         <div className="mb-1.5 text-xs font-medium text-foreground-muted">
-          训练损失曲线（每个 epoch 的平均二元交叉熵）
+          {t.lossCurveTitle}
         </div>
         <svg viewBox="0 0 420 110" className="w-full rounded-lg border border-border bg-surface-subtle">
           <polyline points={lossCurve} fill="none" stroke="#7a3fc4" strokeWidth="2" strokeLinejoin="round" />

@@ -11,8 +11,90 @@ import {
   type NetParams,
 } from "@/lib/ml/backprop-steps";
 import { RotateCcw } from "lucide-react";
+import { useLocale } from "@/lib/i18n/provider";
 
 const F = (v: number) => v.toFixed(3);
+
+const T = {
+  zh: {
+    netCaption: (x0: string, x1: string, target: number) =>
+      `网络 2→2→1（tanh + 平方误差）· 样本 x = (${x0}, ${x1}), t = ${target}`,
+    currentStep: (step: number, total: number, label: string) => `当前步：${step}/${total} — ${label}`,
+    clickNextHint: "点击「下一步」开始",
+    next: "下一步",
+    updateOnce: (lr: number) => `用梯度更新一次（η=${lr}）`,
+    reset: "重置",
+    currentLoss: "当前损失：",
+    graphAria: "反向传播计算图",
+    gradPrefix: "∂L/∂·= ",
+    linearOutput: "ŷ = z₂（线性输出）",
+    lossLabel: (target: number) => `L = (ŷ − ${target})²`,
+    forwardHeading: "前向传播（每一步的真实数值）",
+    backwardHeading: "反向传播（链式法则，紫色 = 真实梯度）",
+    outputIsLinear: "（输出是线性的）",
+    throughW2: "上游过 w₂：",
+    throughTanh: "过 tanh：",
+    upstreamTimes: "上游·",
+    leafGrads: "叶子梯度：",
+    gradSep: "； ",
+    gradCheckHeading: "梯度校验：解析梯度 vs 数值梯度（中心差分）",
+    gradCheckLine: (name: string, analytic: string, numeric: string) =>
+      `${name} 解析 ${analytic} · 数值 ${numeric} ✓`,
+    gradCheckNote:
+      "两者一致说明链式法则实现正确。点击「用梯度更新一次」，观察损失下降，再走一遍感受新数值。",
+    stepLabels: [
+      "① 输入 x",
+      "② 隐藏层预激活 z₁ = W₁x + b₁",
+      "③ 隐藏激活 a₁ = tanh(z₁)",
+      "④ 输出预激活 z₂ = w₂·a₁ + b₂",
+      "⑤ 预测 ŷ = z₂",
+      "⑥ 损失 L = (ŷ − t)²",
+      "⑦ 输出梯度 ∂L/∂ŷ → ∂L/∂z₂",
+      "⑧ 回传过 w₂ → 隐藏层上游贡献",
+      "⑨ 乘 tanh′(z₁) → ∂L/∂z₁ → 得到全部梯度",
+      "⑩ 校验并更新参数",
+    ],
+  },
+  en: {
+    netCaption: (x0: string, x1: string, target: number) =>
+      `Network 2→2→1 (tanh + squared error) · sample x = (${x0}, ${x1}), t = ${target}`,
+    currentStep: (step: number, total: number, label: string) => `Step ${step}/${total} — ${label}`,
+    clickNextHint: "Click \"Next\" to begin",
+    next: "Next",
+    updateOnce: (lr: number) => `One gradient step (η=${lr})`,
+    reset: "Reset",
+    currentLoss: "Current loss:",
+    graphAria: "Backpropagation computation graph",
+    gradPrefix: "∂L/∂·= ",
+    linearOutput: "ŷ = z₂ (linear output)",
+    lossLabel: (target: number) => `L = (ŷ − ${target})²`,
+    forwardHeading: "Forward pass (real numbers at every step)",
+    backwardHeading: "Backward pass (chain rule, violet = true gradient)",
+    outputIsLinear: "(the output is linear)",
+    throughW2: "Upstream through w₂: ",
+    throughTanh: "Through tanh: ",
+    upstreamTimes: "upstream·",
+    leafGrads: "Leaf gradients: ",
+    gradSep: "; ",
+    gradCheckHeading: "Gradient check: analytic vs numerical (central difference)",
+    gradCheckLine: (name: string, analytic: string, numeric: string) =>
+      `${name} analytic ${analytic} · numeric ${numeric} ✓`,
+    gradCheckNote:
+      "Agreement between the two proves the chain rule is implemented correctly. Click \"One gradient step\", watch the loss drop, then walk through again to feel the new numbers.",
+    stepLabels: [
+      "① Input x",
+      "② Hidden pre-activation z₁ = W₁x + b₁",
+      "③ Hidden activation a₁ = tanh(z₁)",
+      "④ Output pre-activation z₂ = w₂·a₁ + b₂",
+      "⑤ Prediction ŷ = z₂",
+      "⑥ Loss L = (ŷ − t)²",
+      "⑦ Output gradient ∂L/∂ŷ → ∂L/∂z₂",
+      "⑧ Backprop through w₂ → upstream contribution to the hidden layer",
+      "⑨ Multiply tanh′(z₁) → ∂L/∂z₁ → all gradients obtained",
+      "⑩ Verify and update the parameters",
+    ],
+  },
+} as const;
 
 function Node({
   x,
@@ -31,6 +113,8 @@ function Node({
   phase: "forward" | "backward";
   highlight: boolean;
 }) {
+  const { locale } = useLocale();
+  const t = T[locale];
   const showGrad = phase === "backward" && grad !== undefined;
   return (
     <g>
@@ -52,7 +136,8 @@ function Node({
       </text>
       {showGrad && (
         <text x={x} y={y + 24} fontSize="10" textAnchor="middle" fontWeight="600" fill="#7a3fc4" fontFamily="monospace">
-          ∂L/∂·= {grad}
+          {t.gradPrefix}
+          {grad}
         </text>
       )}
     </g>
@@ -60,6 +145,8 @@ function Node({
 }
 
 export function BackpropStepper() {
+  const { locale } = useLocale();
+  const t = T[locale];
   const [params, setParams] = useState<NetParams>(DEFAULT_PARAMS);
   const [step, setStep] = useState(0);
   const [lr] = useState(0.1);
@@ -127,27 +214,14 @@ export function BackpropStepper() {
   const X0 = 70, X1 = 230, X2 = 390, X3 = 540;
   const yA0 = 70, yA1 = 170, yB0 = 70, yB1 = 170, yOut = 120;
 
-  const stepLabels = [
-    "① 输入 x",
-    "② 隐藏层预激活 z₁ = W₁x + b₁",
-    "③ 隐藏激活 a₁ = tanh(z₁)",
-    "④ 输出预激活 z₂ = w₂·a₁ + b₂",
-    "⑤ 预测 ŷ = z₂",
-    "⑥ 损失 L = (ŷ − t)²",
-    "⑦ 输出梯度 ∂L/∂ŷ → ∂L/∂z₂",
-    "⑧ 回传过 w₂ → 隐藏层上游贡献",
-    "⑨ 乘 tanh′(z₁) → ∂L/∂z₁ → 得到全部梯度",
-    "⑩ 校验并更新参数",
-  ];
-
   return (
     <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <span className="text-xs font-semibold">
-          网络 2→2→1（tanh + 平方误差）· 样本 x = ({F(DEFAULT_EXAMPLE.x[0])}, {F(DEFAULT_EXAMPLE.x[1])}), t = {DEFAULT_EXAMPLE.target}
+          {t.netCaption(F(DEFAULT_EXAMPLE.x[0]), F(DEFAULT_EXAMPLE.x[1]), DEFAULT_EXAMPLE.target)}
         </span>
         <span className="ml-auto text-[11px] text-foreground-faint">
-          当前步：{step}/{totalSteps} — {step === 0 ? "点击「下一步」开始" : stepLabels[step - 1]}
+          {t.currentStep(step, totalSteps, step === 0 ? t.clickNextHint : t.stepLabels[step - 1])}
         </span>
       </div>
 
@@ -158,7 +232,7 @@ export function BackpropStepper() {
           disabled={step >= totalSteps}
           className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-40"
         >
-          下一步
+          {t.next}
         </button>
         <button
           type="button"
@@ -166,23 +240,23 @@ export function BackpropStepper() {
           disabled={step < totalSteps}
           className="rounded-md bg-viz-violet px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-40"
         >
-          用梯度更新一次（η={lr}）
+          {t.updateOnce(lr)}
         </button>
         <button
           type="button"
           onClick={reset}
           className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-foreground-muted hover:border-border-strong"
         >
-          <RotateCcw size={13} /> 重置
+          <RotateCcw size={13} /> {t.reset}
         </button>
         <div className="ml-auto flex items-center gap-3 text-xs">
-          <span>当前损失：</span>
+          <span>{t.currentLoss}</span>
           <span className="font-mono font-semibold">{F(fwd.loss)}</span>
         </div>
       </div>
 
       {/* computation graph */}
-      <svg viewBox="0 0 620 240" className="w-full rounded-lg border border-border bg-surface-subtle/30" role="img" aria-label="反向传播计算图">
+      <svg viewBox="0 0 620 240" className="w-full rounded-lg border border-border bg-surface-subtle/30" role="img" aria-label={t.graphAria}>
         {/* forward edges */}
         {fwdVisible >= 2 && (
           <>
@@ -216,17 +290,17 @@ export function BackpropStepper() {
           </>
         )}
         {fwdVisible >= 4 && (
-          <Node x={X2 + 60} y={yOut} label="ŷ = z₂（线性输出）" value={F(fwd.a2)} phase={phase} grad={bStep >= 1 ? F(bwd.dz2) : undefined} highlight={step === 4 || step === 5 || bStep === 1} />
+          <Node x={X2 + 60} y={yOut} label={t.linearOutput} value={F(fwd.a2)} phase={phase} grad={bStep >= 1 ? F(bwd.dz2) : undefined} highlight={step === 4 || step === 5 || bStep === 1} />
         )}
         {fwdVisible >= 6 && (
-          <Node x={X3 + 30} y={yOut} label={`L = (ŷ − ${DEFAULT_EXAMPLE.target})²`} value={F(fwd.loss)} phase={phase} grad="1" highlight={step === 6 || bStep >= 1} />
+          <Node x={X3 + 30} y={yOut} label={t.lossLabel(DEFAULT_EXAMPLE.target)} value={F(fwd.loss)} phase={phase} grad="1" highlight={step === 6 || bStep >= 1} />
         )}
       </svg>
 
       {/* live numeric breakdown */}
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <div className="rounded-lg border border-border bg-surface p-3 font-mono text-[11px] leading-relaxed">
-          <div className="mb-1 font-sans text-xs font-semibold text-foreground">前向传播（每一步的真实数值）</div>
+          <div className="mb-1 font-sans text-xs font-semibold text-foreground">{t.forwardHeading}</div>
           <div className={step >= 2 ? "" : "text-foreground-faint"}>
             z₁⁽¹⁾ = {F(params.w1[0][0])}·{F(DEFAULT_EXAMPLE.x[0])} + ({F(params.w1[0][1])})·({F(DEFAULT_EXAMPLE.x[1])}) + {F(params.b1[0])} = <b>{step >= 2 ? F(fwd.z1[0]) : "?"}</b>
           </div>
@@ -248,27 +322,27 @@ export function BackpropStepper() {
         </div>
 
         <div className="rounded-lg border border-border bg-surface p-3 font-mono text-[11px] leading-relaxed">
-          <div className="mb-1 font-sans text-xs font-semibold text-foreground">反向传播（链式法则，紫色 = 真实梯度）</div>
+          <div className="mb-1 font-sans text-xs font-semibold text-foreground">{t.backwardHeading}</div>
           <div className={bStep >= 1 ? "text-viz-violet" : "text-foreground-faint"}>
             ∂L/∂ŷ = 2(ŷ−t) = 2·({step >= 4 ? F(fwd.a2) : "?"}−{DEFAULT_EXAMPLE.target}) = <b>{bStep >= 1 ? F(bwd.dLossDa2) : "?"}</b>
           </div>
           <div className={bStep >= 1 ? "text-viz-violet" : "text-foreground-faint"}>
-            ∂L/∂z₂ = ∂L/∂ŷ · 1 = <b>{bStep >= 1 ? F(bwd.dz2) : "?"}</b>（输出是线性的）
+            ∂L/∂z₂ = ∂L/∂ŷ · 1 = <b>{bStep >= 1 ? F(bwd.dz2) : "?"}</b>{t.outputIsLinear}
           </div>
           <div className={bStep >= 2 ? "text-viz-violet" : "text-foreground-faint"}>
-            上游过 w₂：∂L/∂a₁⁽¹⁾ = ∂L/∂z₂·w₂⁽¹⁾ = {bStep >= 1 ? F(bwd.dz2) : "?"}·{F(params.w2[0][0])} = <b>{bStep >= 2 ? F(bwd.hidden[0].contribution) : "?"}</b>
+            {t.throughW2}∂L/∂a₁⁽¹⁾ = ∂L/∂z₂·w₂⁽¹⁾ = {bStep >= 1 ? F(bwd.dz2) : "?"}·{F(params.w2[0][0])} = <b>{bStep >= 2 ? F(bwd.hidden[0].contribution) : "?"}</b>
           </div>
           <div className={bStep >= 2 ? "text-viz-violet" : "text-foreground-faint"}>
             ∂L/∂a₁⁽²⁾ = ∂L/∂z₂·w₂⁽²⁾ = <b>{bStep >= 2 ? F(bwd.hidden[1].contribution) : "?"}</b>
           </div>
           <div className={bStep >= 3 ? "text-viz-violet" : "text-foreground-faint"}>
-            过 tanh：∂L/∂z₁⁽¹⁾ = 上游·(1−tanh²) = {bStep >= 2 ? F(bwd.hidden[0].contribution) : "?"}·(1−{step >= 3 ? F(fwd.a1[0]) : "?"}²) = <b>{bStep >= 3 ? F(bwd.hidden[0].dz1) : "?"}</b>
+            {t.throughTanh}∂L/∂z₁⁽¹⁾ = {t.upstreamTimes}(1−tanh²) = {bStep >= 2 ? F(bwd.hidden[0].contribution) : "?"}·(1−{step >= 3 ? F(fwd.a1[0]) : "?"}²) = <b>{bStep >= 3 ? F(bwd.hidden[0].dz1) : "?"}</b>
           </div>
           <div className={bStep >= 3 ? "text-viz-violet" : "text-foreground-faint"}>
             ∂L/∂z₁⁽²⁾ = <b>{bStep >= 3 ? F(bwd.hidden[1].dz1) : "?"}</b>
           </div>
           <div className={bStep >= 3 ? "" : "text-foreground-faint"}>
-            叶子梯度：∂L/∂w₁⁽¹⁾ˣ¹ = ∂L/∂z₁⁽¹⁾·x₁ = <b>{bStep >= 3 ? F(bwd.hidden[0].gradW[0]) : "?"}</b>；
+            {t.leafGrads}∂L/∂w₁⁽¹⁾ˣ¹ = ∂L/∂z₁⁽¹⁾·x₁ = <b>{bStep >= 3 ? F(bwd.hidden[0].gradW[0]) : "?"}</b>{t.gradSep}
             ∂L/∂w₂⁽¹⁾ = ∂L/∂z₂·a₁⁽¹⁾ = <b>{bStep >= 3 ? F(bwd.gradW2[0]) : "?"}</b>
           </div>
         </div>
@@ -277,13 +351,13 @@ export function BackpropStepper() {
       {/* gradient check */}
       {bStep >= 4 && (
         <div className="mt-3 rounded-lg border border-success/30 bg-success-soft px-3 py-2.5 text-xs">
-          <div className="mb-1 font-semibold text-success">梯度校验：解析梯度 vs 数值梯度（中心差分）</div>
+          <div className="mb-1 font-semibold text-success">{t.gradCheckHeading}</div>
           <div className="grid gap-x-6 font-mono text-[11px] sm:grid-cols-2">
-            <div>∂L/∂w₁⁽¹⁾ˣ¹ 解析 {F(numChecks.w100.analytic)} · 数值 {F(numChecks.w100.numeric)} ✓</div>
-            <div>∂L/∂w₁⁽²⁾ˣ² 解析 {F(numChecks.w111.analytic)} · 数值 {F(numChecks.w111.numeric)} ✓</div>
+            <div>{t.gradCheckLine("∂L/∂w₁⁽¹⁾ˣ¹", F(numChecks.w100.analytic), F(numChecks.w100.numeric))}</div>
+            <div>{t.gradCheckLine("∂L/∂w₁⁽²⁾ˣ²", F(numChecks.w111.analytic), F(numChecks.w111.numeric))}</div>
           </div>
           <div className="mt-1.5 text-foreground-muted">
-            两者一致说明链式法则实现正确。点击「用梯度更新一次」，观察损失下降，再走一遍感受新数值。
+            {t.gradCheckNote}
           </div>
         </div>
       )}

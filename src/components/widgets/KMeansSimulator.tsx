@@ -3,10 +3,50 @@
 import { useCallback, useEffect, useState } from "react";
 import { mulberry32, gaussian } from "@/lib/ml/linalg";
 import { Play, Pause, RotateCcw, StepForward } from "lucide-react";
+import { useLocale } from "@/lib/i18n/provider";
 
 const SIZE = 420;
 const DOMAIN = 4.5;
 const COLORS = ["#2b46c8", "#e0662a", "#0e8a7d", "#7a3fc4", "#cf3a6b"];
+
+const T = {
+  zh: {
+    svgLabel: "K-means 聚类可视化",
+    kLabel: "聚类数 K",
+    iters: "迭代次数",
+    inertia: "Inertia（簇内平方和）",
+    pause: "暂停",
+    autoRun: "自动运行",
+    stepOnce: "单步",
+    reinit: "重新初始化",
+    converged: (inertia: string) =>
+      `已收敛：质心不再移动（inertia = ${inertia}）。点击「重新初始化」可换一组起点观察局部最优差异。`,
+    stepsHeading: "迭代步骤",
+    step1a: "分配",
+    step1b: "：每个样本归入距离最近的质心所在簇（点改变颜色）。",
+    step2a: "更新",
+    step2b: "：每个质心移动到本簇样本的均值位置（大圆点移动）。",
+    step3: "重复直到质心不再移动。虚线是质心的移动轨迹。",
+  },
+  en: {
+    svgLabel: "K-means clustering visualization",
+    kLabel: "Number of clusters K",
+    iters: "Iterations",
+    inertia: "Inertia (within-cluster SS)",
+    pause: "Pause",
+    autoRun: "Auto run",
+    stepOnce: "Step",
+    reinit: "Re-initialize",
+    converged: (inertia: string) =>
+      `Converged: centroids no longer move (inertia = ${inertia}). Click "Re-initialize" to try a different starting configuration and observe local optima.`,
+    stepsHeading: "Iteration steps",
+    step1a: "Assign",
+    step1b: ": each sample joins the cluster of the nearest centroid (points change color).",
+    step2a: "Update",
+    step2b: ": each centroid moves to the mean position of its cluster's samples (large dots move).",
+    step3: "Repeat until the centroids stop moving. Dashed lines trace centroid movements.",
+  },
+} as const;
 
 interface Pt {
   x: number;
@@ -107,6 +147,8 @@ function initState(k: number, seed: number) {
 }
 
 export function KMeansSimulator() {
+  const { locale } = useLocale();
+  const t = T[locale];
   const [k, setK] = useState(3);
   const [seed, setSeed] = useState(1);
   const [points, setPoints] = useState<Pt[]>(() => initState(3, 1).pts);
@@ -174,7 +216,7 @@ export function KMeansSimulator() {
             viewBox={`0 0 ${SIZE} ${SIZE}`}
             className="w-full rounded-lg border border-border bg-surface-subtle/40"
             role="img"
-            aria-label="K-means 聚类可视化"
+            aria-label={t.svgLabel}
           >
             {Array.from({ length: 9 }, (_, i) => {
               const v = -DOMAIN + (2 * DOMAIN * (i + 1)) / 10;
@@ -240,7 +282,7 @@ export function KMeansSimulator() {
 
         <div className="space-y-4">
           <div>
-            <div className="mb-1.5 text-xs font-medium text-foreground-muted">聚类数 K</div>
+            <div className="mb-1.5 text-xs font-medium text-foreground-muted">{t.kLabel}</div>
             <div className="flex gap-1.5">
               {[2, 3, 4, 5].map((kk) => (
                 <button
@@ -261,11 +303,11 @@ export function KMeansSimulator() {
 
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-lg border border-border bg-surface-subtle/60 px-2.5 py-2">
-              <div className="text-[10px] text-foreground-faint">迭代次数</div>
+              <div className="text-[10px] text-foreground-faint">{t.iters}</div>
               <div className="mt-0.5 font-mono text-sm">{iter}</div>
             </div>
             <div className="rounded-lg border border-border bg-surface-subtle/60 px-2.5 py-2">
-              <div className="text-[10px] text-foreground-faint">Inertia（簇内平方和）</div>
+              <div className="text-[10px] text-foreground-faint">{t.inertia}</div>
               <div className="mt-0.5 font-mono text-sm">{inertia.toFixed(2)}</div>
             </div>
           </div>
@@ -278,7 +320,7 @@ export function KMeansSimulator() {
               className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-40"
             >
               {playing ? <Pause size={13} /> : <Play size={13} />}
-              {playing ? "暂停" : "自动运行"}
+              {playing ? t.pause : t.autoRun}
             </button>
             <button
               type="button"
@@ -286,7 +328,7 @@ export function KMeansSimulator() {
               disabled={converged}
               className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-foreground-muted hover:border-border-strong disabled:opacity-40"
             >
-              <StepForward size={13} /> 单步
+              <StepForward size={13} /> {t.stepOnce}
             </button>
             <button
               type="button"
@@ -297,22 +339,22 @@ export function KMeansSimulator() {
               }}
               className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-foreground-muted hover:border-border-strong"
             >
-              <RotateCcw size={13} /> 重新初始化
+              <RotateCcw size={13} /> {t.reinit}
             </button>
           </div>
 
           {converged && (
             <div className="rounded-md border border-success/30 bg-success-soft px-3 py-2 text-xs text-success">
-              已收敛：质心不再移动（inertia = {inertia.toFixed(2)}）。点击「重新初始化」可换一组起点观察局部最优差异。
+              {t.converged(inertia.toFixed(2))}
             </div>
           )}
 
           <div className="rounded-lg border border-border bg-surface-subtle/40 p-3 text-[11px] leading-relaxed text-foreground-muted">
-            <div className="mb-1 text-xs font-semibold text-foreground">迭代步骤</div>
+            <div className="mb-1 text-xs font-semibold text-foreground">{t.stepsHeading}</div>
             <ol className="list-decimal space-y-1 pl-4">
-              <li><b>分配</b>：每个样本归入距离最近的质心所在簇（点改变颜色）。</li>
-              <li><b>更新</b>：每个质心移动到本簇样本的均值位置（大圆点移动）。</li>
-              <li>重复直到质心不再移动。虚线是质心的移动轨迹。</li>
+              <li><b>{t.step1a}</b>{t.step1b}</li>
+              <li><b>{t.step2a}</b>{t.step2b}</li>
+              <li>{t.step3}</li>
             </ol>
           </div>
         </div>

@@ -1,10 +1,12 @@
 import { getLLMConfig, MISSING_CONFIG_MESSAGES } from "@/lib/tutor/config";
 import {
+  LANGUAGE_DIRECTIVES,
   buildTutorSystemPrompt,
   trimHistory,
   type ChatTurn,
   type TutorContextPayload,
 } from "@/lib/tutor/prompt";
+import type { Locale } from "@/lib/i18n/config";
 import type { TutorMode } from "@/lib/types";
 
 export const maxDuration = 60;
@@ -12,6 +14,7 @@ export const maxDuration = 60;
 interface ChatRequestBody {
   messages?: ChatTurn[];
   context?: TutorContextPayload;
+  locale?: Locale;
   mode?: TutorMode;
 }
 
@@ -71,7 +74,13 @@ export async function POST(request: Request) {
   }));
   const history = trimHistory(cleaned, 8);
 
-  const systemPrompt = buildTutorSystemPrompt(raw.context, raw.mode);
+  const systemPrompt = buildTutorSystemPrompt(
+    raw.context,
+    raw.mode,
+    raw.locale === "en" || raw.locale === "zh"
+      ? LANGUAGE_DIRECTIVES[raw.locale]
+      : undefined
+  );
 
   const payload = {
     model: cfg.config.model,

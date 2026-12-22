@@ -1,13 +1,76 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useLocale } from "@/lib/i18n/provider";
+
+const T = {
+  zh: {
+    patternLabel: "输入图案（6×6）",
+    kernelLabel: "卷积核（3×3）",
+    patternNames: {
+      edgeV: "竖直边缘",
+      edgeH: "水平边缘",
+      corner: "角点",
+      diagonal: "对角边缘",
+      dot: "亮点",
+      checker: "棋盘格",
+    },
+    kernelNames: {
+      sobelV: "竖直边缘 (Sobel)",
+      sobelH: "水平边缘 (Sobel)",
+      diag: "对角边缘",
+      laplace: "拉普拉斯（边缘）",
+      blur: "均值模糊",
+    },
+    editKernel: "编辑卷积核权重",
+    padding: "填充 Padding",
+    stride: "步幅 Stride",
+    showPool: "显示 2×2 最大池化结果",
+    inputTitle: (h: number, w: number) => `输入 ${h}×${w}`,
+    whiteBlack: "白=0, 黑=1",
+    featureTitle: (h: number, w: number) => `特征图 ${h}×${w}`,
+    negResponse: "负响应",
+    posResponse: "正响应",
+    poolTitle: (h: number, w: number) => `最大池化（2×2, stride 2）→ ${h}×${w}`,
+    poolNote: "池化没有可训练参数：每个 2×2 窗口取最大值，突出最强响应并降低分辨率。",
+  },
+  en: {
+    patternLabel: "Input pattern (6×6)",
+    kernelLabel: "Kernel (3×3)",
+    patternNames: {
+      edgeV: "Vertical edge",
+      edgeH: "Horizontal edge",
+      corner: "Corner",
+      diagonal: "Diagonal edge",
+      dot: "Bright dot",
+      checker: "Checkerboard",
+    },
+    kernelNames: {
+      sobelV: "Vertical edge (Sobel)",
+      sobelH: "Horizontal edge (Sobel)",
+      diag: "Diagonal edge",
+      laplace: "Laplacian (edges)",
+      blur: "Mean blur",
+    },
+    editKernel: "Edit kernel weights",
+    padding: "Padding",
+    stride: "Stride",
+    showPool: "Show 2×2 max pooling result",
+    inputTitle: (h: number, w: number) => `Input ${h}×${w}`,
+    whiteBlack: "white=0, black=1",
+    featureTitle: (h: number, w: number) => `Feature map ${h}×${w}`,
+    negResponse: "Negative response",
+    posResponse: "Positive response",
+    poolTitle: (h: number, w: number) => `Max pooling (2×2, stride 2) → ${h}×${w}`,
+    poolNote: "Pooling has no trainable parameters: each 2×2 window keeps its maximum, highlighting the strongest response while reducing resolution.",
+  },
+} as const;
 
 type PatternId = "edgeV" | "edgeH" | "corner" | "diagonal" | "dot" | "checker";
 
-const PATTERNS: { id: PatternId; label: string; grid: number[][] }[] = [
+const PATTERNS: { id: PatternId; grid: number[][] }[] = [
   {
     id: "edgeV",
-    label: "竖直边缘",
     grid: [
       [0, 0, 0, 1, 1, 1],
       [0, 0, 0, 1, 1, 1],
@@ -19,7 +82,6 @@ const PATTERNS: { id: PatternId; label: string; grid: number[][] }[] = [
   },
   {
     id: "edgeH",
-    label: "水平边缘",
     grid: [
       [0, 0, 0, 0, 0, 0],
       [0, 0, 0, 0, 0, 0],
@@ -31,7 +93,6 @@ const PATTERNS: { id: PatternId; label: string; grid: number[][] }[] = [
   },
   {
     id: "corner",
-    label: "角点",
     grid: [
       [1, 1, 1, 0, 0, 0],
       [1, 1, 1, 0, 0, 0],
@@ -43,7 +104,6 @@ const PATTERNS: { id: PatternId; label: string; grid: number[][] }[] = [
   },
   {
     id: "diagonal",
-    label: "对角边缘",
     grid: [
       [0, 0, 0, 0, 0, 1],
       [0, 0, 0, 0, 1, 1],
@@ -55,7 +115,6 @@ const PATTERNS: { id: PatternId; label: string; grid: number[][] }[] = [
   },
   {
     id: "dot",
-    label: "亮点",
     grid: [
       [0, 0, 0, 0, 0, 0],
       [0, 0, 0, 0, 0, 0],
@@ -67,7 +126,6 @@ const PATTERNS: { id: PatternId; label: string; grid: number[][] }[] = [
   },
   {
     id: "checker",
-    label: "棋盘格",
     grid: [
       [0, 1, 0, 1, 0, 1],
       [1, 0, 1, 0, 1, 0],
@@ -81,16 +139,15 @@ const PATTERNS: { id: PatternId; label: string; grid: number[][] }[] = [
 
 interface KernelPreset {
   id: string;
-  label: string;
   k: number[][];
 }
 
 const KERNELS: KernelPreset[] = [
-  { id: "sobelV", label: "竖直边缘 (Sobel)", k: [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]] },
-  { id: "sobelH", label: "水平边缘 (Sobel)", k: [[-1, -2, -1], [0, 0, 0], [1, 2, 1]] },
-  { id: "diag", label: "对角边缘", k: [[0, 1, 1], [-1, 0, 1], [-1, -1, 0]] },
-  { id: "laplace", label: "拉普拉斯（边缘）", k: [[0, 1, 0], [1, -4, 1], [0, 1, 0]] },
-  { id: "blur", label: "均值模糊", k: [[1 / 9, 1 / 9, 1 / 9], [1 / 9, 1 / 9, 1 / 9], [1 / 9, 1 / 9, 1 / 9]] },
+  { id: "sobelV", k: [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]] },
+  { id: "sobelH", k: [[-1, -2, -1], [0, 0, 0], [1, 2, 1]] },
+  { id: "diag", k: [[0, 1, 1], [-1, 0, 1], [-1, -1, 0]] },
+  { id: "laplace", k: [[0, 1, 0], [1, -4, 1], [0, 1, 0]] },
+  { id: "blur", k: [[1 / 9, 1 / 9, 1 / 9], [1 / 9, 1 / 9, 1 / 9], [1 / 9, 1 / 9, 1 / 9]] },
 ];
 
 function conv2d(
@@ -232,6 +289,8 @@ function GridView({
 }
 
 export function CNNExplorer() {
+  const { locale } = useLocale();
+  const t = T[locale];
   const [patternId, setPatternId] = useState<PatternId>("edgeV");
   const [kernelId, setKernelId] = useState("sobelV");
   const [padding, setPadding] = useState(1);
@@ -271,7 +330,7 @@ export function CNNExplorer() {
       {/* controls */}
       <div className="mb-4 flex flex-wrap gap-x-6 gap-y-3">
         <div>
-          <div className="mb-1.5 text-xs font-medium text-foreground-muted">输入图案（6×6）</div>
+          <div className="mb-1.5 text-xs font-medium text-foreground-muted">{t.patternLabel}</div>
           <div className="flex flex-wrap gap-1.5">
             {PATTERNS.map((p) => (
               <button
@@ -284,13 +343,13 @@ export function CNNExplorer() {
                     : "border-border text-foreground-muted hover:border-border-strong"
                 }`}
               >
-                {p.label}
+                {t.patternNames[p.id]}
               </button>
             ))}
           </div>
         </div>
         <div>
-          <div className="mb-1.5 text-xs font-medium text-foreground-muted">卷积核（3×3）</div>
+          <div className="mb-1.5 text-xs font-medium text-foreground-muted">{t.kernelLabel}</div>
           <div className="flex flex-wrap gap-1.5">
             {KERNELS.map((k) => (
               <button
@@ -303,7 +362,7 @@ export function CNNExplorer() {
                     : "border-border text-foreground-muted hover:border-border-strong"
                 }`}
               >
-                {k.label}
+                {t.kernelNames[k.id as keyof typeof t.kernelNames]}
               </button>
             ))}
           </div>
@@ -313,7 +372,7 @@ export function CNNExplorer() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
         {/* Kernel editor */}
         <div>
-          <div className="mb-1.5 text-xs font-semibold">编辑卷积核权重</div>
+          <div className="mb-1.5 text-xs font-semibold">{t.editKernel}</div>
           <div className="grid w-fit grid-cols-3 gap-1">
             {activeKernel.map((row, i) =>
               row.map((v, j) => (
@@ -339,7 +398,7 @@ export function CNNExplorer() {
           <div className="mt-3 max-w-[190px] space-y-3">
             <div>
               <div className="mb-1 flex justify-between text-xs">
-                <span className="text-foreground-muted">填充 Padding</span>
+                <span className="text-foreground-muted">{t.padding}</span>
                 <span className="font-mono">{padding}</span>
               </div>
               <div className="flex gap-1.5">
@@ -361,7 +420,7 @@ export function CNNExplorer() {
             </div>
             <div>
               <div className="mb-1 flex justify-between text-xs">
-                <span className="text-foreground-muted">步幅 Stride</span>
+                <span className="text-foreground-muted">{t.stride}</span>
                 <span className="font-mono">{stride}</span>
               </div>
               <div className="flex gap-1.5">
@@ -388,7 +447,7 @@ export function CNNExplorer() {
                 onChange={(e) => setShowPool(e.target.checked)}
                 className="accent-[var(--accent)]"
               />
-              显示 2×2 最大池化结果
+              {t.showPool}
             </label>
           </div>
 
@@ -404,26 +463,26 @@ export function CNNExplorer() {
           <div className="flex flex-wrap items-start gap-4">
             <div>
               <GridView
-                title={`输入 ${inH}×${inW}`}
+                title={t.inputTitle(inH, inW)}
                 grid={pattern.grid.map((r) => [...r])}
                 colorScale="gray"
                 compact
               />
-              <div className="mt-1 text-[10px] text-foreground-faint">白=0, 黑=1</div>
+              <div className="mt-1 text-[10px] text-foreground-faint">{t.whiteBlack}</div>
             </div>
             <div className="flex items-center self-center text-lg text-foreground-faint">→</div>
             <div>
               <GridView
-                title={`特征图 ${outH}×${outW}`}
+                title={t.featureTitle(outH, outW)}
                 grid={feature}
                 colorScale="diverging"
                 cellLabel
                 compact
               />
               <div className="mt-1 flex items-center gap-2 text-[10px] text-foreground-faint">
-                <span className="inline-block h-2 w-2 rounded-sm bg-[#2b46c8]" /> 负响应
+                <span className="inline-block h-2 w-2 rounded-sm bg-[#2b46c8]" /> {t.negResponse}
                 <span className="inline-block h-2 w-2 rounded-sm bg-white ring-1 ring-border" /> ≈0
-                <span className="inline-block h-2 w-2 rounded-sm bg-[#e0662a]" /> 正响应
+                <span className="inline-block h-2 w-2 rounded-sm bg-[#e0662a]" /> {t.posResponse}
               </div>
             </div>
           </div>
@@ -431,7 +490,7 @@ export function CNNExplorer() {
           {showPool && pooled.length > 0 && (
             <div className="mt-4">
               <div className="mb-1.5 text-xs font-semibold">
-                最大池化（2×2, stride 2）→ {pooled.length}×{pooled[0]?.length ?? 0}
+                {t.poolTitle(pooled.length, pooled[0]?.length ?? 0)}
               </div>
               <GridView
                 title=""
@@ -441,7 +500,7 @@ export function CNNExplorer() {
                 compact
               />
               <p className="mt-1 text-[11px] text-foreground-faint">
-                池化没有可训练参数：每个 2×2 窗口取最大值，突出最强响应并降低分辨率。
+                {t.poolNote}
               </p>
             </div>
           )}
