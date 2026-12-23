@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -11,6 +12,7 @@ import {
   Layers,
   TrendingUp,
   Waypoints,
+  History,
 } from "lucide-react";
 import { COURSES, EXPERIMENTS } from "@/content";
 import { MODULES, KNOWLEDGE_NODES } from "@/lib/knowledge";
@@ -22,6 +24,7 @@ import {
 } from "@/lib/i18n/select";
 import { Reveal } from "@/components/ui/Reveal";
 import { HeroGraphic } from "@/components/pages/HeroGraphic";
+import { resumeSection, loadProgress, type ProgressMap } from "@/lib/storage";
 
 const PATH_NOTES: Record<string, { zh: string; en: string }> = {
   "linear-regression": { zh: "从拟合与梯度下降开始", en: "Start with fitting and gradient descent" },
@@ -49,6 +52,24 @@ export function HomeContent() {
     course: COURSES.find((c) => c.slug === slug)!,
   }));
   const covered = KNOWLEDGE_NODES.filter((n) => n.courseSlug).length;
+
+  const [progress, setProgress] = useState<ProgressMap>({});
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setProgress(loadProgress()));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const resume = useMemo(() => {
+    let best: { slug: string; sectionId: string; at: number } | null = null;
+    for (const course of COURSES) {
+      const p = progress[course.slug];
+      if (!p?.lastSectionId || p.completedSections.length >= course.sections.length) continue;
+      const sectionId = resumeSection(progress, course.slug, course.sections.map((s) => s.id));
+      if (!sectionId) continue;
+      if (!best || p.updatedAt > best.at) best = { slug: course.slug, sectionId, at: p.updatedAt };
+    }
+    return best;
+  }, [progress]);
+  const resumeCourse = resume ? COURSES.find((c) => c.slug === resume.slug) : undefined;
 
   return (
     <div>
@@ -90,12 +111,23 @@ export function HomeContent() {
               </Reveal>
               <Reveal delay={210}>
                 <div className="mt-8 flex flex-wrap gap-3">
-                  <Link
-                    href="/courses/linear-regression"
-                    className="vml-pill vml-pill-primary px-5 py-2.5 text-sm"
-                  >
-                    {t.home.ctaStart} <ArrowRight size={15} />
-                  </Link>
+                  {resume && resumeCourse ? (
+                    <Link
+                      href={`/courses/${resume.slug}`}
+                      className="vml-pill vml-pill-primary px-5 py-2.5 text-sm"
+                    >
+                      <History size={15} />{" "}
+                      {t.progress.resumeCta(localizedCourse(resumeCourse, locale).name)}{" "}
+                      <ArrowRight size={15} />
+                    </Link>
+                  ) : (
+                    <Link
+                      href="/courses/linear-regression"
+                      className="vml-pill vml-pill-primary px-5 py-2.5 text-sm"
+                    >
+                      {t.home.ctaStart} <ArrowRight size={15} />
+                    </Link>
+                  )}
                   <Link
                     href="/lab"
                     className="vml-pill vml-pill-outline px-5 py-2.5 text-sm"

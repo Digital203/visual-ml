@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -13,9 +13,12 @@ import {
   Code2,
   ListChecks,
   Link2,
+  X,
   XCircle,
   RotateCcw,
   Sparkles,
+  ChartPie,
+  History,
 } from "lucide-react";
 import type { Course, CourseSection, QuizQuestion } from "@/lib/types";
 import { MathMarkdown } from "@/components/MathMarkdown";
@@ -25,6 +28,8 @@ import {
   loadProgress,
   markSectionComplete,
   recordQuizResult,
+  touchCourse,
+  resumeSection,
   type ProgressMap,
 } from "@/lib/storage";
 import { MODULES, getNode } from "@/lib/knowledge";
@@ -66,11 +71,37 @@ export function LearningWorkspace({
   initialSectionId?: string;
 }) {
   const { locale, t } = useLocale();
-  const [activeId, setActiveId] = useState<string>(
-    initialSectionId ?? course.sections[0]?.id ?? ""
-  );
-  const [progress, setProgress] = useState<ProgressMap>(() => loadProgress());
+  const firstId = course.sections[0]?.id ?? "";
+  const [progress, setProgress] = useState<ProgressMap>({});
+  const [activeId, setActiveId] = useState<string>(initialSectionId ?? firstId);
+  const [resumedFrom, setResumedFrom] = useState<string | null>(null);
   const [tutorOpenMobile, setTutorOpenMobile] = useState(false);
+
+  // hydrate progress from localStorage after mount (server render must not
+  // read it), then restore the last-read section
+  useEffect(() => {
+    const saved = loadProgress();
+    const raf = requestAnimationFrame(() => setProgress(saved));
+    let raf2 = 0;
+    if (!initialSectionId) {
+      const ids = course.sections.map((s) => s.id);
+      const resume = resumeSection(saved, course.slug, ids);
+      if (resume && resume !== firstId) {
+        raf2 = requestAnimationFrame(() => {
+          setActiveId(resume);
+          setResumedFrom(resume);
+        });
+      }
+    }
+    return () => {
+      cancelAnimationFrame(raf);
+      cancelAnimationFrame(raf2);
+    };
+  }, [course.slug, course.sections, firstId, initialSectionId]);
+
+  useEffect(() => {
+    touchCourse(course.slug, activeId);
+  }, [course.slug, activeId]);
 
   const activeIndex = Math.max(
     0,
@@ -158,6 +189,14 @@ export function LearningWorkspace({
               <div className="font-display mt-0.5 text-sm font-semibold leading-snug">
                 {courseLoc.name}
               </div>
+              {completedCount > 0 && (
+                <Link
+                  href="/progress"
+                  className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
+                >
+                  <ChartPie size={12} /> {t.workspace.viewStats}
+                </Link>
+              )}
               <div className="mt-3">
                 <div className="mb-1 flex justify-between text-[11px] text-foreground-faint">
                   <span>{t.workspace.progress}</span>
@@ -243,6 +282,30 @@ export function LearningWorkspace({
 
         {/* Center: content */}
         <article className="min-w-0">
+          {resumedFrom && resumedFrom === activeId && (
+            <div className="vml-fade-in mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-accent/25 bg-accent-soft/60 px-4 py-2.5 text-xs text-foreground">
+              <History size={14} className="shrink-0 text-accent" />
+              <span className="font-medium">{t.workspace.resumedNote}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveId(firstId);
+                  setResumedFrom(null);
+                }}
+                className="ml-auto rounded-full border border-accent/30 bg-surface px-3 py-1 font-medium text-accent transition-colors hover:bg-accent-soft"
+              >
+                {t.workspace.backToStart}
+              </button>
+              <button
+                type="button"
+                onClick={() => setResumedFrom(null)}
+                aria-label="Dismiss"
+                className="rounded-full p-1 text-foreground-faint transition-colors hover:bg-surface hover:text-foreground"
+              >
+                <X size={13} />
+              </button>
+            </div>
+          )}
           <div className="vml-card p-5 sm:p-8">
             {/* Section tabs for mobile */}
             <div className="mb-5 flex gap-1.5 overflow-x-auto pb-1 lg:hidden">

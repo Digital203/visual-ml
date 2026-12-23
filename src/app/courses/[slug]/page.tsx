@@ -9,6 +9,7 @@ export function generateStaticParams() {
 }
 
 type Params = { params: Promise<{ slug: string }> };
+type Search = { searchParams: Promise<{ s?: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
@@ -20,14 +21,15 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
-async function CourseContent({ params }: Params) {
+async function CourseContent({ params, searchParams }: Params & Search) {
   const { slug } = await params;
+  const { s } = await searchParams;
   const course = getCourse(slug);
   if (!course) notFound();
-  return <LearningWorkspace key={course.slug} course={course} />;
+  return <LearningWorkspace key={course.slug} course={course} initialSectionId={s} />;
 }
 
-export default function CoursePage({ params }: Params) {
+export default function CoursePage({ params, searchParams }: Params & Search) {
   return (
     <Suspense
       fallback={
@@ -39,7 +41,7 @@ export default function CoursePage({ params }: Params) {
         </div>
       }
     >
-      <CourseContent params={params} />
+      <CourseContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

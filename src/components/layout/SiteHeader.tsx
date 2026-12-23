@@ -43,6 +43,7 @@ export function SiteHeader() {
     { href: "/courses", label: t.nav.courses },
     { href: "/lab", label: t.nav.lab },
     { href: "/tutor", label: t.nav.tutor },
+    { href: "/progress", label: t.nav.progress },
   ];
 
   const isActive = (href: string) => {
