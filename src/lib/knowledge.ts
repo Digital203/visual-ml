@@ -80,6 +80,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "向量、矩阵与线性变换是几乎所有机器学习模型的底层语言。",
     summaryEn:
       "Vectors, matrices, and linear transformations are the underlying language of nearly all machine learning models.",
+    courseSlug: "linear-algebra",
     layer: "stable",
   },
   {
@@ -91,6 +92,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "用向量表示样本与特征，用矩阵表示数据集和线性变换。",
     summaryEn:
       "Use vectors to represent samples and features, and matrices to represent datasets and linear transformations.",
+    courseSlug: "linear-algebra",
     prerequisites: ["math-linear-algebra"],
     layer: "stable",
   },
@@ -103,6 +105,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "线性层、注意力得分与反向传播的每一步都依赖矩阵乘法。",
     summaryEn:
       "Linear layers, attention scores, and every step of backpropagation rely on matrix multiplication.",
+    courseSlug: "matrix-operations",
     prerequisites: ["math-vector-matrix"],
     layer: "stable",
   },
@@ -115,6 +118,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "刻画矩阵在特定方向上的缩放行为，是 PCA 与谱方法的基石。",
     summaryEn:
       "Characterizes how a matrix scales along particular directions; the cornerstone of PCA and spectral methods.",
+    courseSlug: "matrix-operations",
     prerequisites: ["math-matrix-multiplication"],
     layer: "stable",
   },
@@ -127,6 +131,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "随机变量、条件概率与期望，是建模不确定性的工具。",
     summaryEn:
       "Random variables, conditional probability, and expectation — tools for modeling uncertainty.",
+    courseSlug: "probability-basics",
     layer: "stable",
   },
   {
@@ -138,6 +143,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "高斯、伯努利、分类分布等常见分布对应着不同的似然与损失函数。",
     summaryEn:
       "Common distributions such as Gaussian, Bernoulli, and categorical correspond to different likelihoods and loss functions.",
+    courseSlug: "probability-basics",
     prerequisites: ["math-probability"],
     layer: "stable",
   },
@@ -150,6 +156,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "用先验与新证据更新后验信念，是生成模型与贝叶斯方法的起点。",
     summaryEn:
       "Updates posterior beliefs from priors and new evidence; the starting point of generative and Bayesian methods.",
+    courseSlug: "bayes-statistics",
     prerequisites: ["math-probability"],
     layer: "stable",
   },
@@ -162,6 +169,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "估计、偏差-方差与假设检验，帮助判断模型是否真正有效。",
     summaryEn:
       "Estimation, bias-variance, and hypothesis testing help judge whether a model is truly effective.",
+    courseSlug: "bayes-statistics",
     prerequisites: ["math-probability", "math-distributions"],
     layer: "stable",
   },
@@ -174,6 +182,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "导数刻画变化率，是梯度下降与优化算法的数学基础。",
     summaryEn:
       "Derivatives describe rates of change, the mathematical foundation of gradient descent and optimization algorithms.",
+    courseSlug: "calculus-differentiation",
     layer: "stable",
   },
   {
@@ -185,6 +194,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "多元函数的梯度指向最速上升方向，负梯度就是下降方向。",
     summaryEn:
       "The gradient of a multivariate function points in the direction of steepest ascent; the negative gradient is the descent direction.",
+    courseSlug: "calculus-differentiation",
     prerequisites: ["math-calculus"],
     layer: "stable",
   },
@@ -197,6 +207,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "复合函数求导规则，是反向传播得以高效计算梯度的核心。",
     summaryEn:
       "The differentiation rule for composite functions, at the heart of backpropagation's efficient gradient computation.",
+    courseSlug: "chain-rule-optimization",
     prerequisites: ["math-gradient"],
     layer: "stable",
   },
@@ -209,6 +220,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "寻找使目标函数最小的参数，贯穿所有模型的训练过程。",
     summaryEn:
       "Finding parameters that minimize an objective function, running through the training of every model.",
+    courseSlug: "chain-rule-optimization",
     prerequisites: ["math-gradient", "math-chain-rule"],
     layer: "stable",
   },
@@ -249,6 +261,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "基于距离的惰性学习：用最近邻居的标签投票做出预测。",
     summaryEn:
       "Distance-based lazy learning: predicts by voting among the nearest neighbors' labels.",
+    courseSlug: "knn",
     prerequisites: ["math-vector-matrix"],
     layer: "stable",
   },
@@ -261,6 +274,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "在条件独立假设下应用贝叶斯定理，简单高效的文本分类基线。",
     summaryEn:
       "Applies Bayes' theorem under a conditional independence assumption; a simple, efficient text-classification baseline.",
+    courseSlug: "naive-bayes",
     prerequisites: ["math-bayes"],
     layer: "stable",
   },
@@ -286,6 +300,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "多棵决策树的 Bagging 集成，用方差降低换取泛化提升。",
     summaryEn:
       "A Bagging ensemble of decision trees that trades reduced variance for better generalization.",
+    courseSlug: "random-forest",
     prerequisites: ["ml-decision-tree"],
     layer: "stable",
   },
@@ -298,6 +313,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "串行拟合残差的集成方法，表格数据上的强力模型。",
     summaryEn:
       "An ensemble that fits residuals sequentially; a powerful model on tabular data.",
+    courseSlug: "gradient-boosting",
     prerequisites: ["ml-decision-tree", "math-gradient"],
     layer: "stable",
   },
@@ -310,6 +326,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "最大化间隔的分类器，借助核函数处理非线性边界。",
     summaryEn:
       "A classifier that maximizes the margin, handling nonlinear boundaries with kernel functions.",
+    courseSlug: "svm-kernel",
     prerequisites: ["math-optimization"],
     layer: "stable",
   },
@@ -335,6 +352,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "按最大方差方向投影的线性降维方法，与特征值紧密相关。",
     summaryEn:
       "A linear dimensionality-reduction method projecting onto maximum-variance directions, closely tied to eigenvalues.",
+    courseSlug: "dimensionality-reduction",
     prerequisites: ["math-eigen"],
     layer: "stable",
   },
@@ -347,6 +365,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "在无标签数据中发现分组结构，包括层次聚类与密度聚类。",
     summaryEn:
       "Discovers group structure in unlabeled data, including hierarchical and density-based clustering.",
+    courseSlug: "dimensionality-reduction",
     prerequisites: ["ml-kmeans"],
     layer: "stable",
   },
@@ -359,6 +378,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "交叉验证、混淆矩阵与各种指标，判断模型泛化能力的方法论。",
     summaryEn:
       "Cross-validation, confusion matrices, and various metrics — methodology for judging a model's generalization.",
+    courseSlug: "model-evaluation",
     prerequisites: ["math-statistics"],
     layer: "stable",
   },
@@ -373,6 +393,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "最简单的线性二分类神经网络单元，现代深度网络的起点。",
     summaryEn:
       "The simplest linear binary-classification neural unit, the starting point of modern deep networks.",
+    courseSlug: "perceptron",
     prerequisites: ["ml-logistic-regression"],
     layer: "stable",
   },
@@ -398,6 +419,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "ReLU、Sigmoid、Tanh 等为网络引入非线性表达能力。",
     summaryEn:
       "ReLU, Sigmoid, Tanh and friends give the network its nonlinear expressive power.",
+    courseSlug: "perceptron",
     prerequisites: ["dl-perceptron"],
     layer: "stable",
   },
@@ -423,6 +445,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "量化预测与真实标签之间的差距，为优化指明目标。",
     summaryEn:
       "Quantifies the gap between predictions and true labels, defining the objective for optimization.",
+    courseSlug: "loss-functions",
     prerequisites: ["math-probability"],
     layer: "stable",
   },
@@ -461,6 +484,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "用 mini-batch 估计梯度，在大规模数据上高效优化。",
     summaryEn:
       "Estimates gradients with mini-batches for efficient optimization on large-scale data.",
+    courseSlug: "stochastic-gradient-descent",
     prerequisites: ["dl-gradient-descent"],
     layer: "stable",
   },
@@ -473,6 +497,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "结合动量与自适应学习率，是现代深度学习默认的优化器之一。",
     summaryEn:
       "Combines momentum with adaptive learning rates; a default optimizer of modern deep learning.",
+    courseSlug: "stochastic-gradient-descent",
     prerequisites: ["dl-sgd"],
     layer: "stable",
   },
@@ -485,6 +510,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "L1/L2、权重衰减等手段约束模型复杂度，缓解过拟合。",
     summaryEn:
       "Techniques such as L1/L2 and weight decay constrain model complexity to mitigate overfitting.",
+    courseSlug: "regularization-dropout",
     prerequisites: ["dl-loss"],
     layer: "stable",
   },
@@ -497,6 +523,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "对层输入做标准化，稳定训练并加速收敛。",
     summaryEn:
       "Standardizes layer inputs to stabilize training and speed up convergence.",
+    courseSlug: "normalization-techniques",
     prerequisites: ["dl-forward-prop"],
     layer: "stable",
   },
@@ -509,6 +536,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "训练时随机丢弃神经元，是一种简单有效的正则化方法。",
     summaryEn:
       "Randomly drops neurons during training; a simple yet effective regularization method.",
+    courseSlug: "regularization-dropout",
     prerequisites: ["dl-regularization"],
     layer: "stable",
   },
@@ -536,6 +564,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "通过隐藏状态在时间步间传递信息，处理序列数据。",
     summaryEn:
       "Passes information across time steps through a hidden state to process sequential data.",
+    courseSlug: "rnn-lstm",
     prerequisites: ["dl-backprop"],
     layer: "stable",
   },
@@ -548,6 +577,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "引入门控机制缓解梯度消失，更好地建模长程依赖。",
     summaryEn:
       "Introduces gating to mitigate vanishing gradients, modeling long-range dependencies better.",
+    courseSlug: "rnn-lstm",
     prerequisites: ["arch-rnn"],
     layer: "stable",
   },
@@ -560,6 +590,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "LSTM 的简化变体，用更少的门控实现类似效果。",
     summaryEn:
       "A simplified LSTM variant that achieves similar results with fewer gates.",
+    courseSlug: "gru",
     prerequisites: ["arch-lstm"],
     layer: "stable",
   },
@@ -598,6 +629,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "将图像切分为图块后输入 Transformer，在视觉任务上取得突破。",
     summaryEn:
       "Splits images into patches and feeds them to a Transformer, achieving breakthroughs on vision tasks.",
+    courseSlug: "vit-equivariant",
     prerequisites: ["arch-transformer", "arch-cnn"],
     layer: "stable",
   },
@@ -610,6 +642,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "在图结构数据上进行邻居聚合与表示学习。",
     summaryEn:
       "Performs neighbor aggregation and representation learning on graph-structured data.",
+    courseSlug: "gnn-mpnn",
     prerequisites: ["dl-backprop"],
     layer: "stable",
   },
@@ -622,6 +655,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "统一框架描述节点间消息传递与更新，适用于分子等领域。",
     summaryEn:
       "A unified framework for message passing and updates between nodes, applicable to domains such as molecules.",
+    courseSlug: "gnn-mpnn",
     prerequisites: ["arch-gnn"],
     layer: "stable",
   },
@@ -634,6 +668,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "将对称性先验编码进网络结构，如旋转平移等变模型。",
     summaryEn:
       "Encodes symmetry priors into the network architecture, as in rotation- and translation-equivariant models.",
+    courseSlug: "vit-equivariant",
     prerequisites: ["arch-gnn", "math-linear-algebra"],
     layer: "frontier",
   },
@@ -648,6 +683,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "在海量文本上预训练的大规模 Transformer，具备通用语言能力。",
     summaryEn:
       "Large-scale Transformers pretrained on massive text, exhibiting general language ability.",
+    courseSlug: "llm-overview",
     prerequisites: ["arch-transformer"],
     layer: "frontier",
   },
@@ -660,6 +696,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "BPE 等子词切分方法，把文本变成模型可处理的 token 序列。",
     summaryEn:
       "Subword segmentation methods such as BPE turn text into token sequences a model can process.",
+    courseSlug: "llm-overview",
     prerequisites: ["ai-llm"],
     layer: "stable",
   },
@@ -711,6 +748,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "在大规模语料上通过自监督目标学习通用表示，如预测下一个 token。",
     summaryEn:
       "Learns general representations on large corpora via self-supervised objectives such as predicting the next token.",
+    courseSlug: "pretraining-finetuning",
     prerequisites: ["ai-llm"],
     layer: "stable",
   },
@@ -723,6 +761,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "在预训练模型基础上用下游数据继续训练，适配具体任务。",
     summaryEn:
       "Continues training a pretrained model on downstream data to adapt it to specific tasks.",
+    courseSlug: "pretraining-finetuning",
     prerequisites: ["ai-pretraining"],
     layer: "stable",
   },
@@ -735,6 +774,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "用指令-回答数据训练模型遵循人类意图，提升对话与问答能力。",
     summaryEn:
       "Trains on instruction-response data so models follow human intent, improving dialogue and QA ability.",
+    courseSlug: "alignment-rlhf",
     prerequisites: ["ai-finetuning"],
     layer: "stable",
   },
@@ -747,6 +787,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "用人类偏好奖励模型对齐语言模型输出，如 InstructGPT。",
     summaryEn:
       "Aligns language model outputs using a reward model of human preferences, as in InstructGPT.",
+    courseSlug: "alignment-rlhf",
     prerequisites: ["ai-instruction-tuning"],
     layer: "frontier",
   },
@@ -759,6 +800,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "冻结主干、只训练低秩矩阵的高效参数微调方法。",
     summaryEn:
       "An efficient fine-tuning method that freezes the backbone and trains only low-rank matrices.",
+    courseSlug: "peft-moe",
     prerequisites: ["ai-finetuning"],
     layer: "frontier",
   },
@@ -771,6 +813,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "通过路由选择部分专家计算，以更高稀疏性扩展模型容量。",
     summaryEn:
       "Routes to a subset of experts per input, scaling model capacity with greater sparsity.",
+    courseSlug: "peft-moe",
     prerequisites: ["arch-transformer"],
     layer: "frontier",
   },
@@ -783,6 +826,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "结合外部知识检索与生成，提高事实性与可追溯性。",
     summaryEn:
       "Combines external knowledge retrieval with generation to improve factuality and traceability.",
+    courseSlug: "rag-agents",
     prerequisites: ["ai-embeddings", "ai-llm"],
     layer: "frontier",
   },
@@ -795,6 +839,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "让模型通过规划、工具调用与记忆自主完成多步任务。",
     summaryEn:
       "Lets models autonomously complete multi-step tasks through planning, tool use, and memory.",
+    courseSlug: "rag-agents",
     prerequisites: ["ai-llm"],
     layer: "frontier",
   },
@@ -807,6 +852,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "通过学习逐步去噪过程生成高质量图像与数据。",
     summaryEn:
       "Generates high-quality images and data by learning a stepwise denoising process.",
+    courseSlug: "diffusion",
     prerequisites: ["dl-backprop", "math-probability"],
     layer: "frontier",
   },
@@ -819,6 +865,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "统一处理文本、图像、音频等多种模态的表示与生成。",
     summaryEn:
       "Unified representation and generation across modalities such as text, images, and audio.",
+    courseSlug: "multimodal",
     prerequisites: ["ai-llm", "arch-vit"],
     layer: "frontier",
   },
@@ -833,6 +880,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "拉近正样本对、推远负样本对的自监督表示学习方法，如 SimCLR、CLIP。",
     summaryEn:
       "Self-supervised representation learning that pulls positive pairs together and pushes negatives apart, e.g. SimCLR, CLIP.",
+    courseSlug: "representation-learning",
     prerequisites: ["dl-backprop"],
     layer: "frontier",
   },
@@ -845,6 +893,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "不依赖人工标签、从数据自身构造监督信号进行学习。",
     summaryEn:
       "Learns by constructing supervision signals from the data itself, without human labels.",
+    courseSlug: "representation-learning",
     prerequisites: ["dl-backprop"],
     layer: "frontier",
   },
@@ -857,6 +906,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "学习对下游任务有用的特征表示，是深度学习的核心主题。",
     summaryEn:
       "Learns feature representations useful for downstream tasks, a central theme of deep learning.",
+    courseSlug: "representation-learning",
     prerequisites: ["dl-ann"],
     layer: "frontier",
   },
@@ -869,6 +919,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "从数据分布中采样生成新样本，如 GAN、VAE、扩散模型。",
     summaryEn:
       "Generates new samples from the data distribution, e.g. GAN, VAE, diffusion models.",
+    courseSlug: "generative-models-flow",
     prerequisites: ["math-probability"],
     layer: "frontier",
   },
@@ -881,6 +932,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "通过连续向量场建模概率路径，近年成为生成模型主流框架之一。",
     summaryEn:
       "Models probability paths with continuous vector fields; recently a mainstream generative modeling framework.",
+    courseSlug: "generative-models-flow",
     prerequisites: ["ai-diffusion"],
     layer: "frontier",
   },
@@ -893,6 +945,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "学习环境动态以支持预测、规划与决策的模型。",
     summaryEn:
       "Models that learn environment dynamics to support prediction, planning, and decision-making.",
+    courseSlug: "world-models",
     prerequisites: ["dl-backprop"],
     layer: "frontier",
   },
@@ -905,6 +958,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "智能体通过与环境交互、获得奖励来学习策略。",
     summaryEn:
       "Agents learn policies by interacting with an environment and receiving rewards.",
+    courseSlug: "reinforcement-learning",
     prerequisites: ["math-optimization"],
     layer: "frontier",
   },
@@ -917,6 +971,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "在广泛数据上预训练、可适配大量下游任务的大规模模型。",
     summaryEn:
       "Large-scale models pretrained on broad data and adaptable to many downstream tasks.",
+    courseSlug: "world-models",
     prerequisites: ["ai-llm"],
     layer: "frontier",
   },
@@ -929,6 +984,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "将蛋白质序列视为语言建模，用于结构预测与功能设计。",
     summaryEn:
       "Treats protein sequences as language modeling, used for structure prediction and function design.",
+    courseSlug: "ai4science",
     prerequisites: ["ai-llm"],
     layer: "frontier",
   },
@@ -941,6 +997,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "用生成模型设计具有目标性质的新分子，是 AI4Science 的重要方向。",
     summaryEn:
       "Uses generative models to design new molecules with target properties, a key direction of AI4Science.",
+    courseSlug: "ai4science",
     prerequisites: ["frontier-generative"],
     layer: "frontier",
   },
@@ -953,6 +1010,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
       "将机器学习与科学计算结合，加速物理、化学、生物等研究。",
     summaryEn:
       "Combines machine learning with scientific computing to accelerate research in physics, chemistry, biology, and more.",
+    courseSlug: "ai4science",
     prerequisites: ["dl-ann"],
     layer: "frontier",
   },

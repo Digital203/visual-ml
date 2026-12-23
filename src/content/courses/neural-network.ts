@@ -15,7 +15,7 @@ export const neuralNetworkCourse: Course = {
     "From neurons and activation functions to forward propagation and loss functions, understand how an MLP represents complex nonlinear boundaries — then train a network yourself in the Neural Network Playground.",
   difficulty: "intermediate",
   estimatedMinutes: 40,
-  nodeIds: ["dl-ann", "dl-forward-prop", "dl-activations"],
+  nodeIds: ["dl-ann", "dl-forward-prop"],
   prerequisites: ["logistic-regression", "math-matrix-multiplication"],
   widgets: ["nn-playground", "overfit-playground"],
   accent: "#7a3fc4",

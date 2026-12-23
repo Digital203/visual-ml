@@ -50,7 +50,7 @@ export const UI = {
         {
           title: "Structured Learning",
           titleZh: "系统化课程",
-          body: "八门核心课程覆盖经典机器学习到 Transformer，每门都按「动机—直觉—数学—图解—代码—测试」组织。",
+          body: "从数学基础、经典机器学习到深度学习、大模型与 AI for Science 的完整课程体系，每门都按「动机—直觉—数学—图解—代码—测试」组织。",
         },
         {
           title: "Interactive Visualization",
@@ -223,7 +223,7 @@ export const UI = {
         {
           title: "Structured Learning",
           titleZh: "系统化课程",
-          body: "Eight courses from classical ML to the Transformer, each organized as motivation → intuition → math → visuals → code → check.",
+          body: "A full curriculum from mathematical foundations and classical ML to deep learning, LLMs and AI for Science, each organized as motivation → intuition → math → visuals → code → check.",
         },
         {
           title: "Interactive Visualization",

@@ -1,22 +1,96 @@
 import type { Course, ExperimentMeta } from "@/lib/types";
+import { linearAlgebraCourse } from "@/content/courses/linear-algebra";
+import { matrixOperationsCourse } from "@/content/courses/matrix-operations";
+import { probabilityCourse } from "@/content/courses/probability-basics";
+import { bayesStatisticsCourse } from "@/content/courses/bayes-statistics";
+import { calculusCourse } from "@/content/courses/calculus-differentiation";
+import { chainRuleOptimizationCourse } from "@/content/courses/chain-rule-optimization";
 import { linearRegressionCourse } from "@/content/courses/linear-regression";
 import { logisticRegressionCourse } from "@/content/courses/logistic-regression";
+import { knnCourse } from "@/content/courses/knn";
+import { naiveBayesCourse } from "@/content/courses/naive-bayes";
 import { decisionTreeCourse } from "@/content/courses/decision-tree";
+import { decisionTreeAdvancedCourse } from "@/content/courses/decision-tree-advanced";
+import { randomForestCourse } from "@/content/courses/random-forest";
+import { gradientBoostingCourse } from "@/content/courses/gradient-boosting";
+import { svmKernelCourse } from "@/content/courses/svm-kernel";
 import { kMeansCourse } from "@/content/courses/k-means";
+import { dimensionalityReductionCourse } from "@/content/courses/dimensionality-reduction";
+import { modelEvaluationCourse } from "@/content/courses/model-evaluation";
+import { perceptronCourse } from "@/content/courses/perceptron";
+import { lossFunctionsCourse } from "@/content/courses/loss-functions";
 import { neuralNetworkCourse } from "@/content/courses/neural-network";
 import { backpropagationCourse } from "@/content/courses/backpropagation";
+import { sgdCourse } from "@/content/courses/stochastic-gradient-descent";
+import { regularizationCourse } from "@/content/courses/regularization-dropout";
+import { normalizationCourse } from "@/content/courses/normalization-techniques";
 import { cnnCourse } from "@/content/courses/cnn";
+import { rnnLstmCourse } from "@/content/courses/rnn-lstm";
+import { gruCourse } from "@/content/courses/gru";
 import { transformerCourse } from "@/content/courses/transformer";
+import { gnnMpnnCourse } from "@/content/courses/gnn-mpnn";
+import { vitEquivariantCourse } from "@/content/courses/vit-equivariant";
+import { llmOverviewCourse } from "@/content/courses/llm-overview";
+import { pretrainingFinetuningCourse } from "@/content/courses/pretraining-finetuning";
+import { alignmentRlhfCourse } from "@/content/courses/alignment-rlhf";
+import { peftMoeCourse } from "@/content/courses/peft-moe";
+import { ragAgentsCourse } from "@/content/courses/rag-agents";
+import { diffusionCourse } from "@/content/courses/diffusion";
+import { multimodalCourse } from "@/content/courses/multimodal";
+import { representationLearningCourse } from "@/content/courses/representation-learning";
+import { generativeFlowCourse } from "@/content/courses/generative-models-flow";
+import { reinforcementLearningCourse } from "@/content/courses/reinforcement-learning";
+import { worldModelsCourse } from "@/content/courses/world-models";
+import { scalingEmergenceCourse } from "@/content/courses/scaling-emergence";
+import { ai4ScienceCourse } from "@/content/courses/ai4science";
 
+/** Display order = array order: mathematical foundations → classical ML →
+ *  deep-learning fundamentals → architectures → the LLM era → frontier. */
 export const COURSES: Course[] = [
+  linearAlgebraCourse,
+  matrixOperationsCourse,
+  probabilityCourse,
+  bayesStatisticsCourse,
+  calculusCourse,
+  chainRuleOptimizationCourse,
   linearRegressionCourse,
   logisticRegressionCourse,
+  knnCourse,
+  naiveBayesCourse,
   decisionTreeCourse,
+  decisionTreeAdvancedCourse,
+  randomForestCourse,
+  gradientBoostingCourse,
+  svmKernelCourse,
   kMeansCourse,
+  dimensionalityReductionCourse,
+  modelEvaluationCourse,
+  perceptronCourse,
+  lossFunctionsCourse,
   neuralNetworkCourse,
   backpropagationCourse,
+  sgdCourse,
+  regularizationCourse,
+  normalizationCourse,
   cnnCourse,
+  rnnLstmCourse,
+  gruCourse,
   transformerCourse,
+  gnnMpnnCourse,
+  vitEquivariantCourse,
+  llmOverviewCourse,
+  pretrainingFinetuningCourse,
+  alignmentRlhfCourse,
+  peftMoeCourse,
+  ragAgentsCourse,
+  diffusionCourse,
+  multimodalCourse,
+  representationLearningCourse,
+  generativeFlowCourse,
+  reinforcementLearningCourse,
+  worldModelsCourse,
+  scalingEmergenceCourse,
+  ai4ScienceCourse,
 ];
 
 export function getCourse(slug: string): Course | undefined {

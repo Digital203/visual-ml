@@ -66,23 +66,23 @@ LLM_MODEL=gpt-4o-mini
 |---|---|
 | `/` | 首页：产品定位、三大能力、热门实验、推荐学习路径、知识体系总览 |
 | `/knowledge` | 知识体系：6 大模块 72 个知识点，含先修关系与课程入口，区分稳定/前沿知识 |
-| `/courses` | 课程列表（首批 8 门） |
+| `/courses` | 课程列表（44 门） |
 | `/courses/[slug]` | 学习工作区：左侧章节目录与进度、中间教学内容与交互实验、右侧上下文感知 AI Tutor（窄屏自适应） |
 | `/lab` | 交互实验室：12 个实验可独立运行，带关键问题与对应课程入口 |
 | `/tutor` | 独立 AI Tutor 页面，支持多模式与历史对话 |
 | `/api/chat` | 流式对话代理（服务端持有 Key，注入课程上下文与模式指令） |
 | `/api/tutor/status` | LLM 配置状态检查、上游可达性探测 |
 
-### 首批 8 门课程
+### 课程体系（44 门，覆盖知识体系全部 72 个节点）
 
-1. Linear Regression（线性回归）
-2. Logistic Regression（逻辑回归）
-3. Decision Tree（决策树）
-4. K-means（K 均值聚类）
-5. Neural Network（神经网络）
-6. Backpropagation（反向传播）
-7. CNN（卷积神经网络）
-8. Transformer & Self-Attention
+按学习顺序分六个板块：
+
+1. **数学基础（6）**：Linear Algebra · Matrix Operations & Eigen · Probability & Distributions · Bayes & Statistics · Calculus · Chain Rule & Optimization
+2. **经典机器学习（12）**：Linear / Logistic Regression · KNN · Naive Bayes · Decision Tree（含 CART/剪枝进阶篇）· Random Forest · Gradient Boosting · SVM & Kernel · K-means · PCA 与聚类方法 · Model Evaluation
+3. **深度学习基础（7）**：Perceptron & Activations · Loss Functions · Neural Network · Backpropagation · SGD/Momentum/Adam · Regularization & Dropout · BatchNorm & LayerNorm
+4. **架构（6）**：CNN · RNN & LSTM · GRU · Transformer · GNN & MPNN · ViT & Equivariant Networks
+5. **大模型时代（7）**：LLM & Tokenization · Pretraining & Fine-tuning · RLHF & DPO · LoRA & MoE · RAG & Agents · Diffusion · Multimodal
+6. **前沿（6）**：Representation & SSL · Generative Models & Flow Matching · Reinforcement Learning · World & Foundation Models · Scaling Laws & Emergence · AI for Science
 
 ### 交互实验（全部真实计算）
 
