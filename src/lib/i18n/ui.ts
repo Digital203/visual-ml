@@ -68,7 +68,7 @@ export const UI = {
       knowledgeSection: "知识体系总览",
       knowledgeSectionDesc: "六大模块、72 个知识点，区分稳定知识与前沿知识。",
       viewKnowledge: "查看完整知识体系",
-      nodesCovered: (covered: number, total: number) => `共 ${total} / ${covered} 个知识点已有对应课程`,
+      nodesCovered: (covered: number, total: number) => `共 ${covered} / ${total} 个知识点已有对应课程`,
     },
     knowledge: {
       title: "知识体系",
