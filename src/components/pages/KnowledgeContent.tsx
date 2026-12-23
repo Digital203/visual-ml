@@ -79,7 +79,7 @@ const STARS = (() => {
   }));
 })();
 
-const RING_R = 36;
+const RING_R = 42;
 const RING_C = 2 * Math.PI * RING_R;
 
 export function KnowledgeContent() {
@@ -143,16 +143,22 @@ export function KnowledgeContent() {
             {t.knowledge.lead}
           </p>
           <p className="mt-2 text-sm font-medium text-accent">
-            {t.home.nodesCovered(covered, KNOWLEDGE_NODES.length)}
+            {covered === KNOWLEDGE_NODES.length
+              ? t.knowledge.allCovered(KNOWLEDGE_NODES.length)
+              : t.home.nodesCovered(covered, KNOWLEDGE_NODES.length)}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-foreground-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <BookOpen size={13} className="text-accent" /> {t.knowledge.legendCovered}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 size={13} className="text-foreground-faint" />{" "}
-              {t.knowledge.legendPlanned}
-            </span>
+            {covered < KNOWLEDGE_NODES.length && (
+              <>
+                <span className="inline-flex items-center gap-1.5">
+                  <BookOpen size={13} className="text-accent" /> {t.knowledge.legendCovered}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="text-foreground-faint" />{" "}
+                  {t.knowledge.legendPlanned}
+                </span>
+              </>
+            )}
             <span className="inline-flex items-center gap-1.5">
               <Lock size={13} className="text-warning" /> {t.knowledge.legendFrontier}
             </span>
@@ -294,15 +300,17 @@ export function KnowledgeContent() {
                   </span>
                 </button>
                 <span
-                  className={`pointer-events-none absolute left-1/2 top-[calc(100%+6px)] -translate-x-1/2 whitespace-nowrap text-center text-xs font-medium transition-colors ${
+                  className={`pointer-events-none absolute left-1/2 top-[calc(100%+34px)] -translate-x-1/2 whitespace-nowrap rounded-full bg-surface/85 px-2.5 py-0.5 text-center text-xs font-medium shadow-[0_1px_4px_rgba(60,64,67,0.10)] backdrop-blur-[2px] transition-colors ${
                     isActive ? "" : "text-foreground"
                   }`}
                   style={isActive ? { color: m.color } : undefined}
                 >
                   {loc.name}
-                  <span className="block font-mono text-[10px] font-normal text-foreground-faint">
-                    {done}/{nodes.length}
-                  </span>
+                  {done < nodes.length && (
+                    <span className="ml-1.5 font-mono text-[10px] font-normal text-foreground-faint">
+                      {done}/{nodes.length}
+                    </span>
+                  )}
                 </span>
               </div>
             );
@@ -376,9 +384,11 @@ export function KnowledgeContent() {
                       <span className="text-[11px] font-medium text-foreground-faint">
                         {t.knowledge.moduleLabel} {String(m.order).padStart(2, "0")}
                       </span>
-                      <span className="ml-auto text-[11px] text-foreground-faint">
-                        {t.common.moduleProgress(done, nodes.length)}
-                      </span>
+                      {done < nodes.length && (
+                        <span className="ml-auto text-[11px] text-foreground-faint">
+                          {t.common.moduleProgress(done, nodes.length)}
+                        </span>
+                      )}
                     </div>
                     <div className="font-display text-sm font-semibold transition-colors group-hover:text-accent">
                       {loc.name}
@@ -433,7 +443,8 @@ function ModuleDetail({
         <div className="min-w-0 flex-1">
           <div className="text-[11px] font-medium text-foreground-faint">
             {t.knowledge.moduleLabel} {String(mod.order).padStart(2, "0")} ·{" "}
-            {t.knowledge.topics(nodes.length)} · {t.common.moduleProgress(done, nodes.length)}
+            {t.knowledge.topics(nodes.length)}
+            {done < nodes.length && <> · {t.common.moduleProgress(done, nodes.length)}</>}
           </div>
           <h2 className="font-display mt-0.5 text-xl font-semibold tracking-tight">
             {loc.name}
@@ -481,15 +492,11 @@ function ModuleDetail({
                     <div className="text-[11px] text-foreground-faint">{n.title}</div>
                   )}
                 </div>
-                {course ? (
-                  <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[9px] font-medium text-accent">
-                    {t.common.covered}
-                  </span>
-                ) : n.layer === "frontier" ? (
+                {n.layer === "frontier" && (
                   <span className="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-[9px] font-medium text-warning">
                     {t.common.frontier}
                   </span>
-                ) : null}
+                )}
               </div>
               <p className="mt-1.5 flex-1 text-[11px] leading-relaxed text-foreground-muted">
                 {nLoc.desc}

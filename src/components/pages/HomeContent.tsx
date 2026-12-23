@@ -290,9 +290,11 @@ export function HomeContent() {
                       <span className="text-[11px] font-medium text-foreground-faint">
                         {t.knowledge.moduleLabel} {String(m.order).padStart(2, "0")}
                       </span>
-                      <span className="ml-auto text-[11px] text-foreground-faint">
-                        {t.common.moduleProgress(done, total)}
-                      </span>
+                      {done < total && (
+                        <span className="ml-auto text-[11px] text-foreground-faint">
+                          {t.common.moduleProgress(done, total)}
+                        </span>
+                      )}
                     </div>
                     <div className="font-display text-sm font-semibold transition-colors group-hover:text-accent">
                       {loc.name}
@@ -318,7 +320,9 @@ export function HomeContent() {
             })}
           </div>
           <p className="mt-5 text-center text-xs text-foreground-faint">
-            {t.home.nodesCovered(covered, KNOWLEDGE_NODES.length)}
+            {covered === KNOWLEDGE_NODES.length
+              ? t.knowledge.allCovered(KNOWLEDGE_NODES.length)
+              : t.home.nodesCovered(covered, KNOWLEDGE_NODES.length)}
           </p>
         </div>
       </section>

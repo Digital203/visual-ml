@@ -28,10 +28,7 @@ export const UI = {
         advanced: "高级",
       },
       moduleProgress: (done: number, total: number) => `已覆盖 ${done} / ${total}`,
-      stable: "稳定知识",
       frontier: "前沿知识",
-      covered: "已有课程",
-      planned: "规划中",
       prerequisites: "先修",
     },
     home: {
@@ -86,6 +83,7 @@ export const UI = {
       topics: (n: number) => `${n} 个知识点`,
       allModules: "全部板块",
       pinned: "已固定",
+      allCovered: (n: number) => `全部 ${n} 个知识点均已上线课程`,
     },
     courses: {
       title: "课程",
@@ -201,10 +199,7 @@ export const UI = {
         advanced: "Advanced",
       },
       moduleProgress: (done: number, total: number) => `${done} / ${total} covered`,
-      stable: "Foundational",
       frontier: "Frontier",
-      covered: "Course available",
-      planned: "Planned",
       prerequisites: "Prereqs",
     },
     home: {
@@ -267,6 +262,7 @@ export const UI = {
       topics: (n: number) => `${n} topics`,
       allModules: "All modules",
       pinned: "Pinned",
+      allCovered: (n: number) => `All ${n} topics already have a published course`,
     },
     workspace: {
       chapterOf: (i: number, n: number) => `${i} / ${n}`,
