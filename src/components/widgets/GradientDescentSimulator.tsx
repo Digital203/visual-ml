@@ -34,7 +34,7 @@ const T = {
     mFinalLoss: "最终损失",
     diverged: "发散：学习率过大，损失超过数值上限，迭代已终止。",
     updateRule: "更新规则：w ← w − η∇f(w)，其中 ∇f = (∂f/∂w₁, ∂f/∂w₂)",
-    lossCurveHeading: "损失曲线 L(t)（对数尺度不易看清时可用右侧悬停查看数值）",
+    lossCurveHeading: "损失曲线 L(t)（悬停或点击曲线查看每一步的数值）",
     iterAxis: "迭代步",
     surfaces: {
       quadratic: "二次曲面（碗状）",
@@ -74,7 +74,7 @@ const T = {
     mFinalLoss: "Final loss",
     diverged: "Diverged: the learning rate is too large, the loss exceeded the numeric limit, and iteration stopped.",
     updateRule: "Update rule: w ← w − η∇f(w), where ∇f = (∂f/∂w₁, ∂f/∂w₂)",
-    lossCurveHeading: "Loss curve L(t) (hover on the right to read exact values when the log scale is hard to read)",
+    lossCurveHeading: "Loss curve L(t) (hover or tap the curve to read each step)",
     iterAxis: "iteration",
     surfaces: {
       quadratic: "Quadratic bowl",
@@ -125,6 +125,7 @@ export function GradientDescentSimulator() {
   const [start, setStart] = useState<[number, number]>(surface.start);
   const [visibleStep, setVisibleStep] = useState(30);
   const [playing, setPlaying] = useState(false);
+  const [lossHover, setLossHover] = useState<number | null>(null);
 
   const result = useMemo(
     () => runGradientDescent(surface, start, lr, numSteps),
@@ -214,21 +215,37 @@ export function GradientDescentSimulator() {
     .map((s) => toSvg(s.w1, s.w2).join(","))
     .join(" ");
 
-  const lossPolyline = useMemo(() => {
-    if (shown.length === 0) return "";
+  const lossPoints = useMemo(() => {
+    if (shown.length === 0) return [] as { x: number; y: number; loss: number }[];
     const W = 460;
     const H = 120;
     const losses = shown.map((s) => s.loss);
     const maxL = Math.max(...losses, 1e-9);
     const minL = Math.min(...losses);
-    return shown
-      .map((s, i) => {
-        const x = 10 + (i / Math.max(shown.length - 1, 1)) * (W - 20);
-        const y = H - 10 - ((s.loss - minL) / Math.max(maxL - minL, 1e-9)) * (H - 25);
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(" ");
+    return shown.map((s, i) => ({
+      x: 10 + (i / Math.max(shown.length - 1, 1)) * (W - 20),
+      y: H - 10 - ((s.loss - minL) / Math.max(maxL - minL, 1e-9)) * (H - 25),
+      loss: s.loss,
+    }));
   }, [shown]);
+
+  const lossPolyline = useMemo(
+    () => lossPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "),
+    [lossPoints]
+  );
+
+  const hoveredLossPoint =
+    lossHover !== null && lossHover >= 0 && lossHover < lossPoints.length
+      ? lossPoints[lossHover]
+      : null;
+
+  const pickLossIndex = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (lossPoints.length === 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * 460;
+    const idx = Math.round(((px - 10) / (460 - 20)) * (lossPoints.length - 1));
+    setLossHover(Math.max(0, Math.min(lossPoints.length - 1, idx)));
+  };
 
   return (
     <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
@@ -504,7 +521,17 @@ export function GradientDescentSimulator() {
         <div className="mb-1.5 text-xs font-medium text-foreground-muted">
           {t.lossCurveHeading}
         </div>
-        <svg viewBox="0 0 460 120" className="w-full rounded-lg border border-border bg-surface-subtle">
+        <svg
+          viewBox="0 0 460 120"
+          className="w-full cursor-crosshair touch-pan-y rounded-lg border border-border bg-surface-subtle select-none"
+          onPointerMove={(e) => {
+            if (e.pointerType !== "touch") pickLossIndex(e);
+          }}
+          onPointerDown={pickLossIndex}
+          onPointerLeave={(e) => {
+            if (e.pointerType === "mouse") setLossHover(null);
+          }}
+        >
           <polyline
             points={lossPolyline}
             fill="none"
@@ -512,6 +539,36 @@ export function GradientDescentSimulator() {
             strokeWidth="2"
             strokeLinejoin="round"
           />
+          {hoveredLossPoint && (
+            <g pointerEvents="none">
+              <line
+                x1={hoveredLossPoint.x}
+                y1={10}
+                x2={hoveredLossPoint.x}
+                y2={110}
+                stroke="#1a73e8"
+                strokeWidth="1"
+                strokeDasharray="3 3"
+              />
+              <circle
+                cx={hoveredLossPoint.x}
+                cy={hoveredLossPoint.y}
+                r="3.5"
+                fill="#1a73e8"
+                stroke="#fff"
+                strokeWidth="1.5"
+              />
+              <text
+                x={hoveredLossPoint.x > 330 ? hoveredLossPoint.x - 6 : hoveredLossPoint.x + 6}
+                y="22"
+                fontSize="9"
+                textAnchor={hoveredLossPoint.x > 330 ? "end" : "start"}
+                fill="#1a73e8"
+              >
+                {`t=${lossHover} · L=${hoveredLossPoint.loss.toExponential(2)}`}
+              </text>
+            </g>
+          )}
           <line x1="10" y1="110" x2="450" y2="110" stroke="#a1a1aa" strokeWidth="0.8" />
           <line x1="10" y1="10" x2="10" y2="110" stroke="#a1a1aa" strokeWidth="0.8" />
           <text x="450" y="120" fontSize="9" textAnchor="end" fill="#71717a">

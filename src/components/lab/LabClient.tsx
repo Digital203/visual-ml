@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, FlaskConical, HelpCircle } from "lucide-react";
 import { EXPERIMENTS, getCourse } from "@/content";
 import { Widget } from "@/components/widgets/WidgetRegistry";
+import { MobileLabNotice } from "@/components/ui/MobileLabNotice";
 import { useLocale } from "@/lib/i18n/provider";
 import { localizedCourse, localizedExperiment } from "@/lib/i18n/select";
 
@@ -125,6 +126,7 @@ export function LabClient() {
               </p>
             </div>
 
+            <MobileLabNotice />
             <Widget id={active.id} />
 
             <div className="mt-5 grid gap-4 md:grid-cols-2">

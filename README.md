@@ -55,7 +55,42 @@ LLM_MODEL=gpt-4o-mini
 
 **未配置 Key 时的行为**：Tutor 面板会显示清晰的配置指引；`/api/tutor/status` 返回 `configured: false`；`/api/chat` 返回 503 与说明。**不会伪造 AI 回复。**
 
-错误处理：401/403 → 提示 Key 无效；429 → 提示限流/额度；上游不可达 → 502 并附原因；请求体非法 → 400。
+错误处理：所有错误统一返回 `{ code, message }`（中文提示），不暴露上游地址、密钥或原始错误详情：
+
+| 状态码 | `code` | 含义 |
+|---|---|---|
+| 400 | `invalid_request` | 请求体非法：消息过多/过长、`context` 超限或字段不在白名单、最后一条不是用户消息 |
+| 413 | `payload_too_large` | 请求体超过 64 KB |
+| 429 | `rate_limited` | 触发单 IP 每分钟 / 每天限额或全站日预算，响应带 `Retry-After` |
+| 502 | `upstream_unreachable` / `upstream_error` | 模型服务不可达或返回错误 |
+| 503 | `upstream_auth_failed` / `upstream_rate_limited` / `service_not_configured` | 服务端 Key 无效、上游限流或未配置 |
+
+## 限流、预算与安全配置
+
+`/api/chat` 内置三层配额（默认值见 `.env.example`）：
+
+| 环境变量 | 默认 | 说明 |
+|---|---|---|
+| `CHAT_RATE_LIMIT_PER_MIN` | `10` | 单 IP 每分钟请求上限 |
+| `CHAT_RATE_LIMIT_PER_DAY` | `100` | 单 IP 每天请求上限 |
+| `CHAT_GLOBAL_DAILY_LIMIT` | `800` | 全站每天调用模型上限，超出后当天熔断（保护账单） |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | 空 | 配置后使用 Upstash Redis 做跨实例计数（生产强烈建议）；未配置时退回单实例内存计数 |
+| `NEXT_PUBLIC_SITE_URL` | `https://visual-ml-nine.vercel.app` | 站点公开地址，用于 canonical / Open Graph / sitemap |
+
+- 客户端以 IP 的 SHA-256 截断哈希作为计数键，不保存原始 IP。
+- 每次请求固定带 `max_tokens` 上限；`context` 只接受课程、章节、小节标题等白名单字段，总长 ≤ 8192 字符，防止提示注入与 Token 滥用。
+- `next.config.ts` 统一注入安全响应头：CSP、HSTS、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy`、`Permissions-Policy`，并关闭 `X-Powered-By`；API 响应带 `Cache-Control: no-store`。
+- CSP 的 `script-src` 因 Next.js 内联脚本保留 `'unsafe-inline'`（开发模式另加 `'unsafe-eval'`），其余指令均为最小化白名单。
+- `robots.txt`（`/robots.ts`）屏蔽 `/api/`，`sitemap.xml`（`/sitemap.ts`）包含静态页面与全部课程页；社交分享卡为 `public/og-image.png`（1200×630）。
+
+**部署提醒**：生产环境请在 Vercel 等项目设置中填写上述环境变量，并**轮换曾经暴露过的 API Key**；建议配置 Upstash 以保证多实例下限流与预算准确。
+
+## 部署（Vercel）
+
+1. 将仓库导入 Vercel，Framework Preset 选择 Next.js。
+2. 在 Project Settings → Environment Variables 配置 `LLM_API_KEY`、`LLM_BASE_URL`、`LLM_MODEL`（以及可选的限流 / Upstash / `NEXT_PUBLIC_SITE_URL`）。
+3. 部署后访问 `/api/tutor/status` 应返回 `{"configured":true,"available":true}`，且响应中不含任何密钥字段。
+4. 提交搜索引擎收录前，确认 `/robots.txt`、`/sitemap.xml` 与 `/og-image.png` 可正常访问。
 
 ## 功能概览
 
@@ -70,8 +105,10 @@ LLM_MODEL=gpt-4o-mini
 | `/courses/[slug]` | 学习工作区：左侧章节目录与进度、中间教学内容与交互实验、右侧上下文感知 AI Tutor（窄屏自适应） |
 | `/lab` | 交互实验室：12 个实验可独立运行，带关键问题与对应课程入口 |
 | `/tutor` | 独立 AI Tutor 页面，支持多模式与历史对话 |
-| `/api/chat` | 流式对话代理（服务端持有 Key，注入课程上下文与模式指令） |
-| `/api/tutor/status` | LLM 配置状态检查、上游可达性探测 |
+| `/progress` | 学习进度：总体完成度、统计卡片、最近活动、课程列表；支持导出/导入 JSON 备份与二次确认清空 |
+| `/privacy` · `/terms` | 隐私政策与用户协议（中 / English，随界面语言切换） |
+| `/api/chat` | 流式对话代理（服务端持有 Key，注入课程上下文与模式指令，带限流与预算熔断） |
+| `/api/tutor/status` | LLM 配置状态检查（只返回可用性，不下发 Key / Base URL / 模型名） |
 
 ### 课程体系（44 门，覆盖知识体系全部 72 个节点）
 
@@ -194,3 +231,7 @@ src/
 - **课程内容为静态整理**：前沿知识层（论文追踪、自动更新）仅预留架构（`layer: "frontier"` 节点），未实现文献检索 Agent。
 - **可视化性能**：NN Playground 在极宽网络（如 4 层 × 8 神经元）时同步训练可能产生数百毫秒卡顿，可移至 Web Worker。
 - **下一步**：接入 Prisma + PostgreSQL、补充更多课程（SVM、PCA、RNN、LSTM、Diffusion）、实现前沿专题页面（论文解析 Agent）、为交互实验增加「任务/挑战」引导。
+
+## 许可
+
+本项目代码以 [MIT License](./LICENSE) 开源。课程文本、交互实验与视觉设计仅授权个人学习与教学参考；定制交互式可视化 demo 服务的交付物与知识产权归属以双方另行签署的协议为准（详见站内 `/terms`）。

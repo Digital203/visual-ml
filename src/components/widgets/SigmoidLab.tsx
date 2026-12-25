@@ -27,7 +27,7 @@ const T = {
     newData: "换一批数据",
     sigmoidCaption: "同一个 z 经过 Sigmoid：σ(z) = 1 / (1 + e⁻ᶻ)",
     zAxisCaption: "z（离边界的带符号距离×强度）",
-    hoverHint: "悬停左侧任意样本点，查看它的 z 与 σ(z)",
+    hoverHint: "悬停或点击左侧任意样本点，查看它的 z 与 σ(z)",
     zToP: (z: string, p: string) => `z=${z} → P=${p}`,
     bceCaption: (label: number | string, pl: number | string) => `BCE 损失函数：label=${label} 时 −log(P${pl})`,
     pAxisCaption: "预测 P",
@@ -56,7 +56,7 @@ const T = {
     newData: "New sample",
     sigmoidCaption: "The same z through a Sigmoid: σ(z) = 1 / (1 + e⁻ᶻ)",
     zAxisCaption: "z (signed distance to the boundary × strength)",
-    hoverHint: "Hover any sample on the left to see its z and σ(z)",
+    hoverHint: "Hover or tap any sample on the left to see its z and σ(z)",
     zToP: (z: string, p: string) => `z=${z} → P=${p}`,
     bceCaption: (label: number | string, pl: number | string) => `BCE loss: label=${label} → −log(P${pl})`,
     pAxisCaption: "Predicted P",
@@ -188,8 +188,18 @@ export function SigmoidLab() {
                   stroke={stroke}
                   strokeWidth={2}
                   style={{ cursor: "pointer" }}
-                  onPointerEnter={() => setHovered(i)}
-                  onPointerLeave={() => setHovered(null)}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType !== "touch") setHovered(i);
+                  }}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    setHovered(i);
+                  }}
+                  onPointerLeave={(e) => {
+                    if (e.pointerType !== "touch") {
+                      setHovered((cur) => (cur === i ? null : cur));
+                    }
+                  }}
                 />
               );
             })}

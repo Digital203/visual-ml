@@ -16,8 +16,7 @@ import type {
   TutorMode,
 } from "@/lib/types";
 import { TUTOR_MODES } from "@/lib/tutor/prompt";
-import { streamViaBrowser, streamViaProxy } from "@/lib/tutor/client";
-import type { DirectLLMConfig } from "@/lib/tutor/types";
+import { streamViaProxy } from "@/lib/tutor/client";
 import { useLocale } from "@/lib/i18n/provider";
 import { Send, Loader2, AlertCircle, Trash2, Plus, Sparkles } from "lucide-react";
 
@@ -39,10 +38,8 @@ const MAX_EXCERPT_CHARS = 1400;
 interface StatusState {
   loaded: boolean;
   configured: boolean;
-  model?: string;
+  available: boolean;
   message?: string;
-  /** provider config handed to us when the server cannot reach the LLM */
-  direct?: DirectLLMConfig | null;
 }
 
 export function TutorPanel({
@@ -58,7 +55,11 @@ export function TutorPanel({
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<StatusState>({ loaded: false, configured: false });
+  const [status, setStatus] = useState<StatusState>({
+    loaded: false,
+    configured: false,
+    available: false,
+  });
   const [pendingMode, setPendingMode] = useState<TutorMode | undefined>(
     context ? "intuitive" : undefined
   );
@@ -83,9 +84,8 @@ export function TutorPanel({
         setStatus({
           loaded: true,
           configured: Boolean(d.configured),
-          model: d.model,
+          available: d.configured ? d.available !== false : false,
           message: d.message,
-          direct: d.direct ?? null,
         });
       })
       .catch(() => {
@@ -93,6 +93,7 @@ export function TutorPanel({
           setStatus({
             loaded: true,
             configured: false,
+            available: false,
             message: undefined,
           });
       });
@@ -180,7 +181,8 @@ export function TutorPanel({
         : undefined;
 
       const payload = {
-        messages: nextMessages.map((m) => ({
+        // keep the last 16 turns — the server rejects longer histories
+        messages: nextMessages.slice(-16).map((m) => ({
           role: m.role,
           content: m.content,
         })),
@@ -200,11 +202,7 @@ export function TutorPanel({
           setMessages(snapshot);
         };
 
-        if (status.direct) {
-          await streamViaBrowser(status.direct, payload, controller.signal, onDelta);
-        } else {
-          await streamViaProxy(payload, controller.signal, onDelta);
-        }
+        await streamViaProxy(payload, controller.signal, onDelta);
 
         const finalMessages = [...nextMessages, { ...assistantMsg }];
         setMessages(finalMessages);
@@ -322,6 +320,14 @@ LLM_MODEL=gpt-4o-mini`}
           </div>
         </div>
       )}
+      {status.loaded && status.configured && !status.available && (
+        <div className="m-3 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5 text-xs leading-relaxed text-foreground">
+          <div className="flex items-start gap-2">
+            <AlertCircle size={14} className="mt-0.5 shrink-0 text-warning" />
+            <span>{status.message ?? t.tutor.serviceUnavailable}</span>
+          </div>
+        </div>
+      )}
 
       {/* History dropdown (standalone tutor) */}
       {showHistory && !conversationId && (
@@ -395,6 +401,11 @@ LLM_MODEL=gpt-4o-mini`}
                     ) : null}
                     {streaming && isLast && m.content && (
                       <span className="vml-caret" />
+                    )}
+                    {m.content && !(streaming && isLast) && (
+                      <p className="mt-2 border-t border-border/70 pt-1.5 text-[10px] leading-relaxed text-foreground-faint">
+                        {t.tutor.aiDisclaimer}
+                      </p>
                     )}
                   </>
                 )}
@@ -495,6 +506,9 @@ LLM_MODEL=gpt-4o-mini`}
             )}
           </button>
         </div>
+        <p className="mt-1.5 text-[10px] leading-relaxed text-foreground-faint">
+          {t.tutor.privacyNote}
+        </p>
         {pendingMode && (
           <p className="mt-1.5 flex items-center gap-1 text-[11px] text-accent">
             <Plus size={11} />

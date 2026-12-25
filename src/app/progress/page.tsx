@@ -1,11 +1,14 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ProgressContent } from "@/components/pages/ProgressContent";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "学习进度",
-  description: "个人学习进度与数据统计：完成小节、测试正确率、连续天数与最近学习活动，全部保存在浏览器本地。",
-};
+  description:
+    "个人学习进度与数据统计：完成小节、测试正确率、连续天数与最近学习活动，全部保存在浏览器本地，支持导出与导入备份。",
+  path: "/progress",
+});
 
 export default function ProgressPage() {
   return (

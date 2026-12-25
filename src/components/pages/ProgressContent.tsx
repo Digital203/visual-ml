@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Award,
   BookOpenCheck,
   CheckCircle2,
+  Download,
   Flame,
   GraduationCap,
   ListChecks,
   RotateCcw,
   Target,
+  TriangleAlert,
+  Upload,
 } from "lucide-react";
 import { COURSES } from "@/content";
 import { MODULES } from "@/lib/knowledge";
@@ -24,6 +27,8 @@ import { Reveal } from "@/components/ui/Reveal";
 import {
   clearAllLearning,
   computeStats,
+  exportLearningBackup,
+  importLearningBackup,
   loadActivity,
   loadProgress,
   type ActivityMap,
@@ -49,6 +54,9 @@ export function ProgressContent() {
   const [progress, setProgress] = useState<ProgressMap>({});
   const [activity, setActivity] = useState<ActivityMap>({});
   const [filter, setFilter] = useState<Filter>("all");
+  const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => {
@@ -57,6 +65,20 @@ export function ProgressContent() {
     });
     return () => cancelAnimationFrame(raf);
   }, []);
+
+  // auto-dismiss the inline notice
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  // two-step reset: the confirmation window times out on its own
+  useEffect(() => {
+    if (!confirmingReset) return;
+    const timer = setTimeout(() => setConfirmingReset(false), 5000);
+    return () => clearTimeout(timer);
+  }, [confirmingReset]);
 
   const catalog = useMemo(
     () => COURSES.map((c) => ({ slug: c.slug, sectionCount: c.sections.length })),
@@ -107,20 +129,129 @@ export function ProgressContent() {
   const peak = Math.max(1, ...stats.recent.map((d) => Math.max(d.sections, 1)));
 
   const reset = () => {
-    if (!window.confirm(t.progress.resetConfirm)) return;
+    if (!confirmingReset) {
+      setConfirmingReset(true);
+      return;
+    }
+    setConfirmingReset(false);
     clearAllLearning();
     setProgress({});
     setActivity({});
+    setNotice({ kind: "ok", text: t.progress.resetDone });
+  };
+
+  const handleExport = () => {
+    try {
+      const { json, filename } = exportLearningBackup();
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice({ kind: "ok", text: t.progress.exportDone });
+    } catch {
+      setNotice({ kind: "error", text: t.progress.exportFailed });
+    }
+  };
+
+  const handleImportFile = async (file: File) => {
+    try {
+      if (file.size > 2 * 1024 * 1024) {
+        setNotice({ kind: "error", text: t.progress.importFailed });
+        return;
+      }
+      const text = await file.text();
+      const result = importLearningBackup(text);
+      if (!result.ok) {
+        setNotice({
+          kind: "error",
+          text:
+            result.error === "unsupported_version"
+              ? t.progress.backupVersionUnsupported
+              : t.progress.importFailed,
+        });
+        return;
+      }
+      setProgress(loadProgress());
+      setActivity(loadActivity());
+      setConfirmingReset(false);
+      setNotice({ kind: "ok", text: t.progress.importDone });
+    } catch {
+      setNotice({ kind: "error", text: t.progress.importFailed });
+    }
   };
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <Reveal>
-        <div className="mb-8 max-w-2xl">
-          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            {t.progress.title}
-          </h1>
-          <p className="mt-3 text-xs leading-relaxed text-foreground-muted">{t.progress.lead}</p>
+        <div className="mb-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              {t.progress.title}
+            </h1>
+            <p className="mt-3 text-xs leading-relaxed text-foreground-muted">{t.progress.lead}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExport}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground-muted transition-colors hover:border-accent/40 hover:text-accent"
+            >
+              <Download size={13} /> {t.progress.exportProgress}
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground-muted transition-colors hover:border-accent/40 hover:text-accent"
+            >
+              <Upload size={13} /> {t.progress.importProgress}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              aria-label={t.progress.importProgress}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void handleImportFile(file);
+              }}
+            />
+          </div>
+        </div>
+      </Reveal>
+
+      <Reveal>
+        <div className="mb-6 flex flex-col gap-2">
+          <p className="flex items-start gap-2 rounded-2xl border border-border bg-surface/70 px-4 py-2.5 text-[11px] leading-relaxed text-foreground-muted">
+            <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[10px] font-semibold text-accent">
+              i
+            </span>
+            <span>{t.progress.backupHint}</span>
+          </p>
+          {notice && (
+            <p
+              role="status"
+              aria-live="polite"
+              className={`vml-fade-in flex items-start gap-2 rounded-2xl border px-4 py-2.5 text-xs leading-relaxed ${
+                notice.kind === "ok"
+                  ? "border-success/25 bg-success-soft text-success"
+                  : "border-danger/25 bg-danger-soft text-danger"
+              }`}
+            >
+              {notice.kind === "ok" ? (
+                <CheckCircle2 size={14} className="mt-0.5 shrink-0" />
+              ) : (
+                <TriangleAlert size={14} className="mt-0.5 shrink-0" />
+              )}
+              <span className="text-foreground">{notice.text}</span>
+            </p>
+          )}
         </div>
       </Reveal>
 
@@ -395,14 +526,24 @@ export function ProgressContent() {
       </section>
 
       {stats.startedCourses > 0 && (
-        <div className="mt-10 flex justify-end">
+        <div className="mt-10 flex flex-col items-end gap-2">
           <button
             type="button"
             onClick={reset}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-xs text-foreground-muted transition-colors hover:border-danger/40 hover:text-danger"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
+              confirmingReset
+                ? "border-danger bg-danger-soft font-medium text-danger"
+                : "border-border text-foreground-muted hover:border-danger/40 hover:text-danger"
+            }`}
           >
-            <RotateCcw size={13} /> {t.progress.reset}
+            <RotateCcw size={13} />{" "}
+            {confirmingReset ? t.progress.resetConfirmNow : t.progress.reset}
           </button>
+          {confirmingReset && (
+            <p className="text-right text-[11px] leading-relaxed text-danger">
+              {t.progress.resetConfirm}
+            </p>
+          )}
         </div>
       )}
     </div>

@@ -24,6 +24,7 @@ import type { Course, CourseSection, QuizQuestion } from "@/lib/types";
 import { MathMarkdown } from "@/components/MathMarkdown";
 import { Widget } from "@/components/widgets/WidgetRegistry";
 import { TutorPanel } from "@/components/tutor/TutorPanel";
+import { MobileLabNotice } from "@/components/ui/MobileLabNotice";
 import {
   loadProgress,
   markSectionComplete,
@@ -401,6 +402,7 @@ export function LearningWorkspace({
 
             {active.kind === "experiment" && active.widget && (
               <div className="mt-5">
+                <MobileLabNotice />
                 <Widget id={active.widget} />
               </div>
             )}

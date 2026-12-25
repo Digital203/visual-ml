@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { COURSES, getCourse } from "@/content";
 import { LearningWorkspace } from "@/components/course/LearningWorkspace";
+import { pageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return COURSES.map((c) => ({ slug: c.slug }));
@@ -15,10 +16,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const course = getCourse(slug);
   if (!course) return { title: "课程未找到" };
-  return {
+  return pageMetadata({
     title: `${course.title} · ${course.titleZh}`,
     description: course.description,
-  };
+    path: `/courses/${course.slug}`,
+    type: "article",
+  });
 }
 
 async function CourseContent({ params, searchParams }: Params & Search) {

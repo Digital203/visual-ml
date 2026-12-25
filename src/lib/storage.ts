@@ -272,6 +272,7 @@ export function clearAllLearning(): void {
   window.localStorage.removeItem(PROGRESS_KEY);
   window.localStorage.removeItem(ACTIVITY_KEY);
   window.localStorage.removeItem(`${ACTIVITY_KEY}:courses`);
+  window.localStorage.removeItem(CONVERSATIONS_KEY);
 }
 
 
@@ -318,4 +319,202 @@ export function makeMessage(
   mode?: TutorMessage["mode"]
 ): TutorMessage {
   return { id: makeId("msg"), role, content, mode, createdAt: Date.now() };
+}
+
+/* ---------------- Backup: export / import ---------------- */
+
+export const BACKUP_SCHEMA = "vml-backup";
+export const BACKUP_VERSION = 1;
+const MAX_BACKUP_CHARS = 2 * 1024 * 1024;
+
+export interface BackupData {
+  progress: ProgressMap;
+  activity: ActivityMap;
+  conversations: Conversation[];
+}
+
+export interface BackupFile extends BackupData {
+  schema: typeof BACKUP_SCHEMA;
+  version: number;
+  app: "visual-ml";
+  exportedAt: string;
+}
+
+export type BackupParseResult =
+  | { ok: true; data: BackupData }
+  | { ok: false; error: "not_json" | "invalid_format" | "unsupported_version" };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function isNonNegativeInt(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+const TUTOR_MODES_SET = new Set([
+  "intuitive",
+  "mathematical",
+  "visual",
+  "code",
+  "example",
+  "test",
+]);
+
+const TUTOR_CONTEXT_FIELDS = [
+  "courseSlug",
+  "courseTitle",
+  "chapterId",
+  "chapterTitle",
+  "concept",
+  "visualDescription",
+] as const;
+
+function sanitizeProgress(raw: unknown): ProgressMap | null {
+  if (!isRecord(raw)) return null;
+  const out: ProgressMap = {};
+  for (const [slug, value] of Object.entries(raw)) {
+    if (!slug || !isRecord(value)) return null;
+    const { completedSections, quizCorrect, quizTotal, lastSectionId, updatedAt } = value;
+    if (!isStringArray(completedSections)) return null;
+    if (!isNonNegativeInt(quizCorrect) || !isNonNegativeInt(quizTotal)) return null;
+    if (!isFiniteNumber(updatedAt)) return null;
+    if (lastSectionId !== undefined && typeof lastSectionId !== "string") return null;
+    out[slug] = {
+      completedSections: Array.from(new Set(completedSections)),
+      quizCorrect,
+      quizTotal,
+      ...(lastSectionId !== undefined ? { lastSectionId } : {}),
+      updatedAt,
+    };
+  }
+  return out;
+}
+
+function sanitizeActivity(raw: unknown): ActivityMap | null {
+  if (!isRecord(raw)) return null;
+  const out: ActivityMap = {};
+  for (const [day, value] of Object.entries(raw)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !isRecord(value)) return null;
+    const { sections, quizzes, courseSlugs } = value;
+    if (!isNonNegativeInt(sections) || !isNonNegativeInt(quizzes)) return null;
+    if (courseSlugs !== undefined && !isStringArray(courseSlugs)) return null;
+    out[day] = { sections, quizzes, courseSlugs: courseSlugs ?? [] };
+  }
+  return out;
+}
+
+function sanitizeConversations(raw: unknown): Conversation[] | null {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) return null;
+  const out: Conversation[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) return null;
+    const { id, title, context, messages, updatedAt } = item;
+    if (typeof id !== "string" || !id) return null;
+    if (typeof title !== "string") return null;
+    if (!isFiniteNumber(updatedAt)) return null;
+    if (!isRecord(context)) return null;
+    const cleanContext: Conversation["context"] = {};
+    for (const key of TUTOR_CONTEXT_FIELDS) {
+      const value = context[key];
+      if (typeof value === "string") cleanContext[key] = value;
+    }
+    if (!Array.isArray(messages)) return null;
+    const cleanMessages: TutorMessage[] = [];
+    for (const msg of messages) {
+      if (!isRecord(msg)) return null;
+      const { id: msgId, role, content, mode, createdAt } = msg;
+      if (typeof msgId !== "string" || typeof content !== "string") return null;
+      if (role !== "user" && role !== "assistant") return null;
+      if (!isFiniteNumber(createdAt)) return null;
+      cleanMessages.push({
+        id: msgId,
+        role,
+        content,
+        ...(typeof mode === "string" && TUTOR_MODES_SET.has(mode)
+          ? { mode: mode as TutorMessage["mode"] }
+          : {}),
+        createdAt,
+      });
+    }
+    out.push({
+      id,
+      title: title.slice(0, 200),
+      context: cleanContext,
+      messages: cleanMessages,
+      updatedAt,
+    });
+    if (out.length >= 40) break;
+  }
+  return out;
+}
+
+export function buildBackup(
+  progress: ProgressMap,
+  activity: ActivityMap,
+  conversations: Conversation[],
+  exportedAt = Date.now()
+): BackupFile {
+  return {
+    schema: BACKUP_SCHEMA,
+    version: BACKUP_VERSION,
+    app: "visual-ml",
+    exportedAt: new Date(exportedAt).toISOString(),
+    progress,
+    activity,
+    conversations,
+  };
+}
+
+/** Strictly validate a backup payload (string or parsed object). Pure — no storage I/O. */
+export function parseBackup(input: string | unknown): BackupParseResult {
+  let raw: unknown = input;
+  if (typeof input === "string") {
+    if (input.length > MAX_BACKUP_CHARS) return { ok: false, error: "invalid_format" };
+    try {
+      raw = JSON.parse(input);
+    } catch {
+      return { ok: false, error: "not_json" };
+    }
+  }
+  if (!isRecord(raw)) return { ok: false, error: "invalid_format" };
+  if (raw.schema !== BACKUP_SCHEMA) return { ok: false, error: "invalid_format" };
+  if (raw.version !== BACKUP_VERSION) return { ok: false, error: "unsupported_version" };
+
+  const progress = sanitizeProgress(raw.progress);
+  const activity = sanitizeActivity(raw.activity);
+  const conversations = sanitizeConversations(raw.conversations);
+  if (!progress || !activity || !conversations) {
+    return { ok: false, error: "invalid_format" };
+  }
+  return { ok: true, data: { progress, activity, conversations } };
+}
+
+/** Serialize everything stored locally into a downloadable backup file. */
+export function exportLearningBackup(): { json: string; filename: string } {
+  const exportedAt = Date.now();
+  const file = buildBackup(loadProgress(), loadActivity(), loadConversations(), exportedAt);
+  return {
+    json: JSON.stringify(file, null, 2),
+    filename: `visual-ml-backup-${dateKey(exportedAt)}.json`,
+  };
+}
+
+/** Validate, then replace local progress, activity and conversations with the backup. */
+export function importLearningBackup(input: string): BackupParseResult {
+  const result = parseBackup(input);
+  if (!result.ok) return result;
+  saveProgress(result.data.progress);
+  saveActivity(result.data.activity);
+  saveConversations(result.data.conversations);
+  return result;
 }
