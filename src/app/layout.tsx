@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -31,6 +31,22 @@ export const metadata: Metadata = {
   },
   description:
     "Learn Machine Learning by Seeing, Exploring and Asking. 一个以交互式可视化为核心、由 AI Agent 提供伴随式辅导的机器学习学习平台。",
+  applicationName: "图解ML · Visual ML",
+  appleWebApp: {
+    capable: true,
+    title: "图解ML",
+    statusBarStyle: "default",
+  },
+  icons: {
+    apple: "/icons/apple-touch-icon.png",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

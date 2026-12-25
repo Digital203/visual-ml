@@ -329,7 +329,18 @@ export function KnowledgeContent() {
             <button
               key={m.id}
               type="button"
-              onClick={() => togglePin(m.id)}
+              onClick={() => {
+                const wasPinned = pinnedId === m.id;
+                togglePin(m.id);
+                if (typeof window !== "undefined" && !wasPinned) {
+                  requestAnimationFrame(() =>
+                    document.getElementById("module-detail")?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "start",
+                    })
+                  );
+                }
+              }}
               className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-left text-xs transition-colors ${
                 isActive ? "border-transparent text-white" : "border-border bg-surface text-foreground"
               }`}
@@ -344,7 +355,7 @@ export function KnowledgeContent() {
       </div>
 
       {/* ---------- Detail panel ---------- */}
-      <div className="mt-5 min-h-[260px]">
+      <div className="mt-5 min-h-[260px] scroll-mt-[72px]" id="module-detail">
         {activeModule ? (
           <ModuleDetail
             key={`${activeModule.id}-${locale}`}

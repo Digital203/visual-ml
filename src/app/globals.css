@@ -499,3 +499,35 @@ input[type="range"].vml-slider::-moz-range-thumb {
   animation: vml-blink 1s steps(1) infinite;
   border-radius: 1px;
 }
+
+/* ---------- Mobile refinements ---------- */
+/* Horizontal chip strips: keep the scrollbar hidden and let chips breathe. */
+.vml-chip-strip {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.vml-chip-strip::-webkit-scrollbar { display: none; }
+
+/* iOS Safari zooms the whole page when focusing inputs under 16px. */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+  .katex-display {
+    font-size: 0.94em;
+  }
+}
+
+/* Safe-area padding for notched phones and home bars. */
+.vml-safe-bottom {
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+.vml-safe-right {
+  right: max(1.25rem, env(safe-area-inset-right));
+}

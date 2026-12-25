@@ -23,6 +23,9 @@ export function LabClient() {
     const params = new URLSearchParams(searchParams.toString());
     params.set("exp", id);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      document.getElementById("lab-stage")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
 
   return (
@@ -36,9 +39,36 @@ export function LabClient() {
         </p>
       </div>
 
+      {/* Mobile experiment strip — keeps the stage above the fold */}
+      <div className="lg:hidden">
+        <div className="vml-chip-strip -mx-4 mb-4 px-4" role="tablist" aria-label={t.lab.listAria}>
+          {EXPERIMENTS.map((e) => {
+            const isActive = e.id === active.id;
+            const loc = localizedExperiment(e, locale);
+            return (
+              <button
+                key={e.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => selectExp(e.id)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                  isActive
+                    ? "border-accent bg-accent-soft font-medium text-accent"
+                    : "border-border bg-surface text-foreground-muted"
+                }`}
+              >
+                <FlaskConical size={12} className={isActive ? "text-accent" : "text-foreground-faint"} />
+                {loc.name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[270px_minmax(0,1fr)]">
-        {/* Experiment list */}
-        <aside>
+        {/* Experiment list (desktop) */}
+        <aside className="hidden lg:block">
           <nav aria-label={t.lab.listAria} className="space-y-1.5 lg:sticky lg:top-[84px]">
             {EXPERIMENTS.map((e) => {
               const isActive = e.id === active.id;
@@ -79,7 +109,7 @@ export function LabClient() {
         </aside>
 
         {/* Active experiment */}
-        <div className="min-w-0">
+        <div id="lab-stage" className="min-w-0 scroll-mt-[72px]">
           <div key={`${active.id}-${locale}`} className="vml-fade-in">
             <div className="mb-4">
               <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">

@@ -125,6 +125,12 @@ export function SigmoidLab() {
     }
   };
 
+  const startDrag = (which: "slope" | "intercept", e: React.PointerEvent<SVGGElement>) => {
+    // capture on the svg so a touch drag keeps tracking outside the handle
+    e.currentTarget.ownerSVGElement?.setPointerCapture?.(e.pointerId);
+    setDrag(which);
+  };
+
   const yAt = (x: number) => slope * x + intercept;
   const [lx1, ly1] = toPx(X_MIN, yAt(X_MIN));
   const [lx2, ly2] = toPx(X_MAX, yAt(X_MAX));
@@ -189,11 +195,11 @@ export function SigmoidLab() {
             })}
 
             {/* handles */}
-            <g style={{ cursor: "ew-resize" }} onPointerDown={() => setDrag("slope")}>
+            <g style={{ cursor: "ew-resize" }} onPointerDown={(e) => startDrag("slope", e)}>
               <circle cx={shx} cy={shy} r="10" fill="#2b46c8" fillOpacity="0.18" stroke="#2b46c8" strokeWidth="1.6" />
               <text x={shx} y={shy + 3.5} fontSize="9" textAnchor="middle" fill="#2b46c8" fontWeight="700">{t.slopeHandle}</text>
             </g>
-            <g style={{ cursor: "ns-resize" }} onPointerDown={() => setDrag("intercept")}>
+            <g style={{ cursor: "ns-resize" }} onPointerDown={(e) => startDrag("intercept", e)}>
               <circle cx={ihx} cy={ihy} r="10" fill="#e0662a" fillOpacity="0.18" stroke="#e0662a" strokeWidth="1.6" />
               <text x={ihx} y={ihy + 3.5} fontSize="9" textAnchor="middle" fill="#e0662a" fontWeight="700">{t.interceptHandle}</text>
             </g>

@@ -154,7 +154,7 @@ export function ProgressContent() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             {[
               { label: t.progress.statStreak, value: t.progress.days(stats.streak), icon: Flame },
               { label: t.progress.statActiveDays, value: t.progress.days(stats.activeDays), icon: GraduationCap },
@@ -267,16 +267,16 @@ export function ProgressContent() {
           </div>
         </Reveal>
         <Reveal>
-          <div className="vml-card p-5">
+          <div className="vml-card p-4 sm:p-5">
             {stats.activeDays === 0 && stats.recent.every((d) => d.sections + d.quizzes + d.courses === 0) ? (
               <p className="py-8 text-center text-xs text-foreground-faint">{t.progress.recentEmpty}</p>
             ) : (
-              <div className="flex items-end gap-1.5 sm:gap-2.5">
-                {stats.recent.map((d) => {
+              <div className="flex items-end gap-1 sm:gap-2">
+                {stats.recent.map((d, i) => {
                   const h = (v: number) => `${Math.max(v === 0 ? 0 : 6, (v / peak) * 92)}%`;
                   return (
                     <div key={d.key} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
-                      <div className="flex h-28 w-full items-end justify-center gap-[3px]">
+                      <div className="flex h-28 w-full items-end justify-center gap-[2px] sm:gap-[3px]">
                         <span
                           title={`${d.sections} ${t.progress.legendSection}`}
                           className="w-1/3 max-w-[10px] rounded-t bg-accent transition-all"
@@ -293,7 +293,14 @@ export function ProgressContent() {
                           style={{ height: h(d.courses), opacity: d.courses ? 0.95 : 0.15 }}
                         />
                       </div>
-                      <span className="truncate text-[9px] text-foreground-faint">{d.label}</span>
+                      {/* on phones every other date label is enough to orient */}
+                      <span
+                        className={`truncate text-[9px] text-foreground-faint ${
+                          i % 2 === 1 ? "invisible sm:visible" : ""
+                        }`}
+                      >
+                        {d.label}
+                      </span>
                     </div>
                   );
                 })}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -76,6 +76,7 @@ export function LearningWorkspace({
   const [activeId, setActiveId] = useState<string>(initialSectionId ?? firstId);
   const [resumedFrom, setResumedFrom] = useState<string | null>(null);
   const [tutorOpenMobile, setTutorOpenMobile] = useState(false);
+  const chipStripRef = useRef<HTMLDivElement>(null);
 
   // hydrate progress from localStorage after mount (server render must not
   // read it), then restore the last-read section
@@ -102,6 +103,16 @@ export function LearningWorkspace({
   useEffect(() => {
     touchCourse(course.slug, activeId);
   }, [course.slug, activeId]);
+
+  // keep the active section chip visible in the mobile strip
+  useEffect(() => {
+    const strip = chipStripRef.current;
+    if (!strip) return;
+    const chip = strip.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!chip) return;
+    const target = chip.offsetLeft - strip.clientWidth / 2 + chip.clientWidth / 2;
+    strip.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
+  }, [activeId, locale]);
 
   const activeIndex = Math.max(
     0,
@@ -166,7 +177,7 @@ export function LearningWorkspace({
         ];
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
+    <div className="mx-auto max-w-[1440px] px-4 pb-28 pt-5 sm:px-6 lg:pb-5">
       {/* Breadcrumb */}
       <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-foreground-faint">
         <Link href="/courses" className="transition-colors hover:text-accent">
@@ -307,22 +318,53 @@ export function LearningWorkspace({
             </div>
           )}
           <div className="vml-card p-5 sm:p-8">
-            {/* Section tabs for mobile */}
-            <div className="mb-5 flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
-              {course.sections.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => goTo(s.id)}
-                  className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] ${
-                    s.id === active.id
-                      ? "border-accent bg-accent-soft text-accent"
-                      : "border-border text-foreground-muted"
-                  }`}
-                >
-                  {idx + 1}
-                </button>
-              ))}
+            {/* Section switcher for mobile: labelled chips, scrollable */}
+            <div className="mb-5 lg:hidden">
+              <div className="mb-1.5 flex items-center justify-between text-[11px] text-foreground-faint">
+                <span>{t.workspace.progress}</span>
+                <span>
+                  {completedCount}/{total}
+                </span>
+              </div>
+              <div className="h-1 w-full overflow-hidden rounded-full bg-surface-subtle">
+                <div
+                  className="h-full rounded-full bg-accent transition-all duration-500"
+                  style={{ width: `${(completedCount / Math.max(total, 1)) * 100}%` }}
+                />
+              </div>
+              <div
+                ref={chipStripRef}
+                className="vml-chip-strip mt-3"
+                role="tablist"
+                aria-label={t.workspace.tocAria}
+              >
+                {course.sections.map((s, idx) => {
+                  const isActive = s.id === active.id;
+                  const isDone = completed.has(s.id);
+                  const label = localizedSectionTitle(s, locale, t.sectionKinds);
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => goTo(s.id)}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                        isActive
+                          ? "border-accent bg-accent-soft font-medium text-accent"
+                          : "border-border text-foreground-muted"
+                      }`}
+                    >
+                      {isDone ? (
+                        <CheckCircle2 size={12} className="text-success" />
+                      ) : (
+                        <span className="font-mono text-[10px] opacity-60">{idx + 1}</span>
+                      )}
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="mb-4 flex flex-wrap items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-foreground-faint">
@@ -490,8 +532,9 @@ export function LearningWorkspace({
         </aside>
       </div>
 
-      {/* Mobile tutor floating button */}
-      <div className="fixed bottom-5 right-5 z-30 lg:hidden">
+      {/* Mobile tutor FAB — page container reserves bottom padding so nothing
+          is ever trapped underneath it */}
+      <div className="vml-safe-right fixed bottom-5 right-5 z-30 lg:hidden">
         <button
           type="button"
           onClick={() => setTutorOpenMobile(true)}

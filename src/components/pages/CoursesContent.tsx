@@ -113,7 +113,7 @@ export function CoursesContent() {
                         : t.common.experimentsCount}
                     </span>
                   )}
-                  <span className="ml-auto inline-flex items-center gap-1 text-accent opacity-0 transition-opacity group-hover:opacity-100">
+                  <span className="ml-auto inline-flex items-center gap-1 text-accent opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100">
                     {started ? t.common.continue : t.common.enterCourse} <ArrowRight size={12} />
                   </span>
                 </div>

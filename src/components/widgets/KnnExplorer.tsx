@@ -114,6 +114,12 @@ export function KnnExplorer() {
     setQuery(toWorld(px, py));
   };
 
+  const onDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    // capture so a touch drag keeps tracking after the finger leaves the svg
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    onMove(e);
+  };
+
   const votes0 = neighbors.filter((n) => n.point.label === 0).length;
 
   return (
@@ -126,7 +132,7 @@ export function KnnExplorer() {
             viewBox={`0 0 ${SIZE} ${SIZE}`}
             className="w-full cursor-crosshair touch-none rounded-lg border border-border select-none"
             onPointerMove={onMove}
-            onPointerDown={onMove}
+            onPointerDown={onDown}
             role="img"
             aria-label={t.aria}
           >
