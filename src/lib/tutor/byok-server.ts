@@ -61,7 +61,8 @@ export async function resolveByokConfig(
         return {
           ok: false,
           code: "byok_private_host",
-          message: "该域名解析到本机或内网地址，出于安全考虑本站不能访问；请使用公网地址。",
+          message:
+        "该域名解析到本机或内网地址，公网站点不能访问；若是校园网/公司内网的模型，请在本机运行 npm run dev 后打开 http://localhost:3000/setup 配置，否则请改用公网 https 地址。",
           status: 400,
         };
       }
@@ -69,7 +70,8 @@ export async function resolveByokConfig(
       return {
         ok: false,
         code: "byok_dns_failed",
-        message: "无法解析该域名：请检查 Base URL 是否拼写正确。",
+        message:
+          "无法解析该域名：请检查拼写；若这是校园网/公司内网域名（公网无法解析），请在本机运行 npm run dev 后打开 http://localhost:3000/setup 配置，或把该服务映射为公网 https 地址。",
         status: 400,
       };
     }

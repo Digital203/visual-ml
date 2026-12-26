@@ -155,7 +155,8 @@ export function checkByokHost(url: URL, { allowLocal }: HostPolicyOptions): Host
       return {
         ok: false,
         code: "private_host",
-        message: "出于安全考虑，本站服务器不能访问本机或内网地址；请使用公网可访问的 https 地址。",
+        message:
+          "公网站点不能访问本机或内网地址；若是校园网/公司内网的模型，请在本机运行 npm run dev 后打开 http://localhost:3000/setup 配置，否则请填写公网可访问的 https 地址。",
       };
     }
     return { ok: true };

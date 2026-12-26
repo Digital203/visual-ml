@@ -294,7 +294,7 @@ export const UI = {
         "到 DeepSeek / OpenRouter / OpenAI 控制台创建一个 API Key。",
         "在上面选对应预设，粘贴 Key，点「测试连接」→「保存并使用」。",
       ],
-      localTitle: "用本地模型（Ollama / vLLM）",
+      localTitle: "用本地 / 内网模型（Ollama、vLLM、校园网 API）",
       localSteps: [
         {
           cmd: "ollama run qwen2.5:7b",
@@ -302,26 +302,29 @@ export const UI = {
         },
         {
           cmd: "npm run dev",
-          text: "若用本机开发地址打开本页：Base URL 直接填 http://localhost:11434/v1。",
+          text: "在本机打开 http://localhost:3000/setup 配置：本机模型、校园网/公司内网模型（如 hpc-api.xxx.edu.cn）都走这条。",
         },
         {
           cmd: "cloudflared tunnel --url http://localhost:11434",
-          text: "若用线上站点：先执行它，把给出的 https 地址填入 Base URL（线上访问不到你电脑的 localhost）。",
+          text: "想让线上站点也能用本机/内网模型：先执行它（地址可换成你的内网 https 地址），把给出的 https 地址填入 Base URL。",
         },
       ],
       privacyTitle: "关于你的 Key 与地址",
       privacyBody:
         "只存在你的浏览器本地；测试和提问时随该次请求经本站临时转发到你填写的地址，不落盘、不记录日志。",
-      httpsNote: "线上站点只接受公网 https:// 地址；http://localhost 与内网地址仅在本地开发时可用。",
+      httpsNote:
+        "线上站点只接受公网 https:// 地址；localhost、内网与校园网地址只能在本机 localhost:3000 开发模式下使用。",
       errLocal: {
         invalid_base_url: "请填写合法的 Base URL，例如 https://api.deepseek.com/v1。",
         invalid_model: "请填写模型名，例如 deepseek-chat 或 qwen2.5:7b。",
         invalid_api_key: "API Key 格式不正确（不能含空格或换行）。",
       },
       errCodes: {
-        private_host: "出于安全考虑，本站服务器不能访问本机或内网地址；请改用公网 https 地址。",
+        private_host:
+          "公网站点不能访问本机或内网地址；内网/校园网模型请在本机打开 http://localhost:3000/setup 配置，否则请改用公网 https 地址。",
         insecure_url: "线上站点只接受 https:// 地址。",
-        dns_failed: "这个域名解析失败，请检查拼写。",
+        dns_failed:
+          "无法解析该域名：请检查拼写；若它是校园网/公司内网域名，请在本机打开 http://localhost:3000/setup 配置，或把服务映射为公网 https 地址。",
         quota_minute: "操作太频繁，请稍等一分钟再试。",
         timeout: "连接超时（12 秒）：地址可能无法从本站服务器访问，或服务响应过慢。",
         unreachable: "连不上这个地址：请检查 Base URL、服务是否已启动、是否允许本站服务器访问。",
@@ -647,7 +650,7 @@ export const UI = {
         "Create an API key in the DeepSeek / OpenRouter / OpenAI console.",
         "Pick the matching preset above, paste the key, click Test connection, then Save and use.",
       ],
-      localTitle: "Local model (Ollama / vLLM)",
+      localTitle: "Local / intranet model (Ollama, vLLM, campus API)",
       localSteps: [
         {
           cmd: "ollama run qwen2.5:7b",
@@ -655,26 +658,29 @@ export const UI = {
         },
         {
           cmd: "npm run dev",
-          text: "Opening this page from local dev? Enter http://localhost:11434/v1 as the Base URL.",
+          text: "Open http://localhost:3000/setup on this machine to configure: local models and campus/company intranet models (e.g. hpc-api.xxx.edu.cn) both go this way.",
         },
         {
           cmd: "cloudflared tunnel --url http://localhost:11434",
-          text: "Using the public site? Run this first and paste the https address it prints (the public site cannot reach your localhost).",
+          text: "Want the public site to reach a local/intranet model? Run this first (or point it at your intranet https URL) and paste the https address it prints as the Base URL.",
         },
       ],
       privacyTitle: "About your key and URL",
       privacyBody:
         "Kept only in your browser. When you test or ask, they are relayed once through this site to the address you entered — never stored, never logged.",
-      httpsNote: "The public site accepts only public https:// endpoints; http://localhost and private addresses work in local development only.",
+      httpsNote:
+        "The public site accepts only public https:// endpoints; localhost, intranet and campus addresses work only on http://localhost:3000 in local dev mode.",
       errLocal: {
         invalid_base_url: "Enter a valid Base URL, e.g. https://api.deepseek.com/v1.",
         invalid_model: "Enter a model name, e.g. deepseek-chat or qwen2.5:7b.",
         invalid_api_key: "The API key format is invalid (no spaces or line breaks).",
       },
       errCodes: {
-        private_host: "For security, the server cannot call localhost or private network addresses; use a public https address.",
+        private_host:
+          "For security, the public site cannot call localhost or private network addresses. For an intranet/campus model, open http://localhost:3000/setup on that network; otherwise use a public https address.",
         insecure_url: "The public site only accepts https:// addresses.",
-        dns_failed: "This hostname could not be resolved — check the spelling.",
+        dns_failed:
+          "This hostname cannot be resolved: check the spelling. Campus/company intranet hosts are not resolvable from the public site — configure on http://localhost:3000/setup, or expose the service via a public https tunnel.",
         quota_minute: "Too many attempts — wait a minute and try again.",
         timeout: "Timed out after 12 s: the address may be unreachable from our server, or too slow.",
         unreachable: "Cannot reach this address: check the Base URL, that the service is running and that our server is allowed to call it.",

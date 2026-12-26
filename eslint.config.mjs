@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // project-local scratch space (moved build artifacts, screenshots, logs)
+    ".workbuddy/**",
   ]),
 ]);
 
