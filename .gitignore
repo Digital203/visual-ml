@@ -50,3 +50,6 @@ next-env.d.ts
 /变现*.md
 /技术优化清单_*.md
 /阅读提案并规划执行_*.md
+
+# local helper: re-open the temporary campus-model tunnel (not for the public repo)
+/start-campus-tunnel.cmd
