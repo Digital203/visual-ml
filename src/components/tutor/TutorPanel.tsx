@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { MathMarkdown } from "@/components/MathMarkdown";
 import {
   loadConversations,
@@ -17,8 +18,22 @@ import type {
 } from "@/lib/types";
 import { TUTOR_MODES } from "@/lib/tutor/prompt";
 import { streamViaProxy } from "@/lib/tutor/client";
+import {
+  BYOK_CHANGE_EVENT,
+  loadByok,
+  type ByokConfig,
+} from "@/lib/tutor/byok";
 import { useLocale } from "@/lib/i18n/provider";
-import { Send, Loader2, AlertCircle, Trash2, Plus, Sparkles } from "lucide-react";
+import {
+  Send,
+  Loader2,
+  AlertCircle,
+  Trash2,
+  Plus,
+  Sparkles,
+  KeyRound,
+  ArrowRight,
+} from "lucide-react";
 
 interface TutorPanelProps {
   context?: TutorContext;
@@ -65,6 +80,7 @@ export function TutorPanel({
   );
   const [showHistory, setShowHistory] = useState(false);
   const [historyList, setHistoryList] = useState<Conversation[]>([]);
+  const [byok, setByok] = useState<ByokConfig | null>(null);
 
   const convIdRef = useRef<string>(conversationId ?? "");
   const abortRef = useRef<AbortController | null>(null);
@@ -73,6 +89,25 @@ export function TutorPanel({
   useEffect(() => {
     convIdRef.current = conversationId ?? "";
   }, [conversationId]);
+
+  // Pick up the visitor's own model config (localStorage) and stay in sync
+  // with the /setup page in this tab and with other tabs.
+  useEffect(() => {
+    const sync = () => {
+      setByok(loadByok());
+    };
+    const id = requestAnimationFrame(sync);
+    window.addEventListener(BYOK_CHANGE_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      cancelAnimationFrame(id);
+      window.removeEventListener(BYOK_CHANGE_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  const usingByok = byok !== null;
+  const canSend = status.configured || usingByok;
 
   // Load LLM status once
   useEffect(() => {
@@ -153,7 +188,7 @@ export function TutorPanel({
       if (!content || streaming) return;
       setError(null);
 
-      if (!status.configured) {
+      if (!status.configured && !byok) {
         setError(
           status.message ??
             (locale === "en"
@@ -202,7 +237,7 @@ export function TutorPanel({
           setMessages(snapshot);
         };
 
-        await streamViaProxy(payload, controller.signal, onDelta);
+        await streamViaProxy(payload, controller.signal, onDelta, byok);
 
         const finalMessages = [...nextMessages, { ...assistantMsg }];
         setMessages(finalMessages);
@@ -229,7 +264,7 @@ export function TutorPanel({
         abortRef.current = null;
       }
     },
-    [messages, streaming, status, context, courseExcerpt, persist, onMessagesChange, locale, t]
+    [messages, streaming, status, byok, context, courseExcerpt, persist, onMessagesChange, locale, t]
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -294,8 +329,22 @@ export function TutorPanel({
         </button>
       </div>
 
+      {/* BYOK strip */}
+      {byok && (
+        <div className="flex items-center gap-2 border-b border-border bg-accent-soft/70 px-4 py-1.5 text-[11px] text-accent">
+          <KeyRound size={12} className="shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">{t.tutor.usingByok(byok.model)}</span>
+          <Link
+            href="/setup"
+            className="shrink-0 font-medium underline-offset-2 hover:underline"
+          >
+            {t.tutor.changeModel}
+          </Link>
+        </div>
+      )}
+
       {/* Status banner */}
-      {status.loaded && !status.configured && (
+      {status.loaded && !status.configured && !byok && (
         <div className="m-3 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5 text-xs leading-relaxed text-foreground">
           <div className="flex items-start gap-2">
             <AlertCircle size={14} className="mt-0.5 shrink-0 text-warning" />
@@ -316,6 +365,13 @@ LLM_MODEL=gpt-4o-mini`}
                 <code className="rounded bg-white/60 px-1">npm run dev</code>
                 {t.tutor.notConfiguredFooter2}
               </p>
+              <Link
+                href="/setup"
+                className="vml-pill vml-pill-primary mt-2.5 px-3 py-1.5 text-[11px]"
+              >
+                {t.tutor.connectOwnModel}
+                <ArrowRight size={12} />
+              </Link>
             </div>
           </div>
         </div>
@@ -324,7 +380,18 @@ LLM_MODEL=gpt-4o-mini`}
         <div className="m-3 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5 text-xs leading-relaxed text-foreground">
           <div className="flex items-start gap-2">
             <AlertCircle size={14} className="mt-0.5 shrink-0 text-warning" />
-            <span>{status.message ?? t.tutor.serviceUnavailable}</span>
+            <div className="min-w-0">
+              <p>{status.message ?? t.tutor.serviceUnavailable}</p>
+              {!byok && (
+                <Link
+                  href="/setup"
+                  className="mt-1.5 inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                >
+                  {t.tutor.connectOwnModel}
+                  <ArrowRight size={12} />
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -489,13 +556,13 @@ LLM_MODEL=gpt-4o-mini`}
             }}
             rows={compact ? 2 : 3}
             placeholder={
-              status.configured ? t.tutor.placeholder : t.tutor.placeholderDisabled
+              canSend ? t.tutor.placeholder : t.tutor.placeholderDisabled
             }
             className="max-h-32 min-h-[2.25rem] flex-1 resize-none bg-transparent px-1.5 py-1 text-sm outline-none placeholder:text-foreground-faint"
           />
           <button
             type="submit"
-            disabled={streaming || !input.trim() || !status.configured}
+            disabled={streaming || !input.trim() || !canSend}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
             aria-label={t.tutor.send}
           >

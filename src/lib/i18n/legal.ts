@@ -36,6 +36,7 @@ export const LEGAL: Record<Locale, { privacy: LegalDoc; terms: LegalDoc }> = {
             "学习进度与学习活动记录（完成了哪些小节、测验正确率、学习天数，用于 /progress 页面）。",
             "AI Tutor 的对话历史（仅在你主动使用 AI Tutor 时生成）。",
             "语言偏好（中文 / 英文）。",
+            "你在「接入你自己的模型」页面填写的 Base URL、模型名与 API Key（仅在你点击保存后写入本机浏览器，可随时在该页清除）。",
             "以上数据不会自动上传到本站服务器；你可以在 /progress 页面导出为 JSON 备份、导入备份，或一键清空。导出文件由你自行保管。",
           ],
         },
@@ -43,6 +44,7 @@ export const LEGAL: Record<Locale, { privacy: LegalDoc; terms: LegalDoc }> = {
           heading: "AI Tutor 提问的处理方式",
           bullets: [
             "当你发送问题时，服务器会把你的问题、所选讲解模式、最近几轮对话以及当前课程/章节的上下文，转发给为本站提供模型能力的第三方大语言模型服务商，由其生成回答并流式返回给你。",
+            "若你在「接入你自己的模型」中启用了自己的模型服务，你的问题与上下文会经本站服务器临时转发到你填写的模型服务地址以生成回答；你填写的地址与 API Key 仅用于该次请求，不写入磁盘、不记录日志，也不影响其他用户。",
             "因此请勿在提问中输入涉密信息、未发表的研究数据、个人敏感信息或患者隐私信息。",
             "为防止滥用，服务器会对请求做频率限制：使用你的 IP 地址的不可逆哈希做短期计数（分钟级与天级窗口），不保存原始 IP，计数到期自动失效。",
             "对话回答由模型自动生成，可能不准确；本站不会把你的提问用于训练模型或广告投放。",
@@ -63,7 +65,7 @@ export const LEGAL: Record<Locale, { privacy: LegalDoc; terms: LegalDoc }> = {
         {
           heading: "数据安全",
           paragraphs: [
-            "全站使用 HTTPS 传输；模型 API 密钥仅保存在服务器端环境变量中，不会下发到浏览器。但请理解，任何互联网传输都无法保证绝对安全，请勿输入你不希望被第三方模型服务商处理的任何内容。",
+            "全站使用 HTTPS 传输；站点自带的模型 API 密钥仅保存在服务器端环境变量中，不会下发到浏览器；你自行填写的模型地址与 API Key 只保存在你自己的浏览器本地。但请理解，任何互联网传输都无法保证绝对安全，请勿输入你不希望被第三方模型服务商处理的任何内容。",
           ],
         },
         {
@@ -108,6 +110,7 @@ export const LEGAL: Record<Locale, { privacy: LegalDoc; terms: LegalDoc }> = {
             "不得输入或传播违反法律法规的内容，不得利用 AI Tutor 生成违法违规、侵权或误导性内容。",
             "严禁向 AI Tutor 输入涉密信息、未发表的科研数据、商业秘密、患者隐私或其他依法不得向第三方披露的信息。",
             "不得对本站进行攻击、扫描、批量抓取、绕过限流，或干扰其他用户正常使用。",
+            "自行接入的模型服务须合法合规，其可用性与内容由你自行负责；不得借本站的转发能力访问内网、他人系统或绕过访问限制。",
             "不得移除、遮挡或篡改页面中的 AI 生成内容标识与免责声明。",
           ],
         },
@@ -160,6 +163,7 @@ export const LEGAL: Record<Locale, { privacy: LegalDoc; terms: LegalDoc }> = {
             "Learning progress and activity (completed sections, quiz accuracy, active days — used by the /progress page).",
             "AI Tutor conversation history (only created when you use the tutor).",
             "Language preference (Chinese / English).",
+            "The Base URL, model name and API key you enter on the \"Connect your own model\" page (written to this browser only when you click save, and removable there at any time).",
             "None of this is uploaded automatically to our servers. You can export a JSON backup, import one, or erase everything from the /progress page; the exported file is yours to keep.",
           ],
         },
@@ -167,6 +171,7 @@ export const LEGAL: Record<Locale, { privacy: LegalDoc; terms: LegalDoc }> = {
           heading: "How AI Tutor questions are processed",
           bullets: [
             "When you send a question, the server forwards your question, the chosen explanation mode, the last few turns, and the current course/section context to the third-party large-language-model provider that powers the tutor; the answer streams back to you.",
+            "If you enable your own model under \"Connect your own model\", your question and context are relayed temporarily through our server to the model endpoint you entered to generate the answer; your address and API key are used for that request only — never written to disk, never logged, and never affecting other visitors.",
             "Never enter classified information, unpublished research data, sensitive personal data or patient health information into the tutor.",
             "To prevent abuse, requests are rate-limited using a one-way hash of your IP address for short time windows (minute and day). The raw IP is not stored and counters expire automatically.",
             "Answers are generated automatically and may be inaccurate. We do not use your questions to train models or for advertising.",
@@ -187,7 +192,7 @@ export const LEGAL: Record<Locale, { privacy: LegalDoc; terms: LegalDoc }> = {
         {
           heading: "Security",
           paragraphs: [
-            "The Site is served over HTTPS, and the model API key lives only in server-side environment variables — it is never sent to the browser. No internet transmission is absolutely secure, so please do not enter anything you would not want a third-party model provider to process.",
+            "The Site is served over HTTPS. The Site's own model API key lives only in server-side environment variables and is never sent to the browser; any model address and API key you enter yourself stay only in your own browser. No internet transmission is absolutely secure, so please do not enter anything you would not want a third-party model provider to process.",
           ],
         },
         {
@@ -233,6 +238,7 @@ export const LEGAL: Record<Locale, { privacy: LegalDoc; terms: LegalDoc }> = {
             "Do not enter or spread unlawful content, or use the AI Tutor to produce unlawful, infringing or misleading material.",
             "Never submit classified information, unpublished research data, trade secrets, patient privacy or any information you are not allowed to disclose to a third party.",
             "Do not attack, scan, bulk-scrape or bypass rate limits on the Site, or interfere with other users.",
+            "Any model endpoint you connect must be lawful and compliant; you are responsible for its availability and content. Do not use the Site's relay to reach internal networks or other systems, or to circumvent access restrictions.",
             "Do not remove, obscure or alter the AI-generation labels and disclaimers shown on the Site.",
           ],
         },

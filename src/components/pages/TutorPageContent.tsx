@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowRight, KeyRound } from "lucide-react";
 import { TutorPanel } from "@/components/tutor/TutorPanel";
 import { useLocale } from "@/lib/i18n/provider";
 import { Reveal } from "@/components/ui/Reveal";
@@ -41,7 +43,21 @@ export function TutorPageContent() {
         <TutorPanel key={locale} suggestions={SUGGESTIONS[locale]} />
       </div>
 
-      <div className="mt-4 rounded-2xl border border-border bg-surface/70 px-4 py-3 text-xs leading-relaxed text-foreground-muted backdrop-blur">
+      <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-border bg-surface/70 px-4 py-3 text-xs leading-relaxed text-foreground-muted backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+        <span className="flex items-start gap-1.5">
+          <KeyRound size={13} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+          {t.tutor.ownModelHint}
+        </span>
+        <Link
+          href="/setup"
+          className="vml-pill vml-pill-outline shrink-0 self-start px-3 py-1.5 text-xs sm:self-auto"
+        >
+          {t.tutor.connectOwnModel}
+          <ArrowRight size={13} />
+        </Link>
+      </div>
+
+      <div className="mt-3 rounded-2xl border border-border bg-surface/70 px-4 py-3 text-xs leading-relaxed text-foreground-muted backdrop-blur">
         {t.tutor.footerHint}
       </div>
     </div>

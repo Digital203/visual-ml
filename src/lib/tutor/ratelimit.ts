@@ -190,6 +190,39 @@ async function evaluateUpstashQuota(
  * Uses Upstash Redis REST when configured (shared across serverless instances);
  * otherwise falls back to a per-instance in-memory window.
  */
+/** Anti-abuse limits for requests that use a visitor's own model credentials. */
+export const BYOK_RATE = { chatPerMinute: 10, testPerMinute: 12 } as const;
+
+export type ByokScope = "chat" | "test";
+
+export type AllowanceDecision =
+  | { allowed: true }
+  | { allowed: false; retryAfterSec: number };
+
+/** Pure per-minute window for BYOK relay/test traffic (no site budget involved). */
+export function evaluateByokAllowance(
+  store: CounterStore,
+  clientKey: string,
+  scope: ByokScope,
+  now: number,
+  limit: number
+): AllowanceDecision {
+  const count = bump(store, `b:${scope}:${clientKey}:${Math.floor(now / MINUTE_MS)}`, now, MINUTE_MS);
+  if (count > limit) return { allowed: false, retryAfterSec: secondsUntilNextMinute(now) };
+  return { allowed: true };
+}
+
+/** BYOK requests never touch the site's daily budget; only the per-IP minute cap applies. */
+export function consumeByokAllowance(
+  ip: string,
+  scope: ByokScope,
+  now = Date.now()
+): AllowanceDecision {
+  const clientKey = hashClientKey(ip || "unknown");
+  const limit = scope === "test" ? BYOK_RATE.testPerMinute : BYOK_RATE.chatPerMinute;
+  return evaluateByokAllowance(getMemoryStore(), clientKey, scope, now, limit);
+}
+
 export async function consumeChatQuota(
   ip: string,
   now = Date.now(),

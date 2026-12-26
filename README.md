@@ -55,6 +55,20 @@ LLM_MODEL=gpt-4o-mini
 
 **未配置 Key 时的行为**：Tutor 面板会显示清晰的配置指引；`/api/tutor/status` 返回 `configured: false`；`/api/chat` 返回 503 与说明。**不会伪造 AI 回复。**
 
+### 访客自带模型（BYOK，`/setup`）
+
+访客无需修改服务器配置，可在 `/setup` 页面填入自己的 OpenAI 兼容地址、模型名与 API Key，**先测试连接、再保存**，之后 AI Tutor 即使用访客自己的模型；站点未配置 `LLM_API_KEY` 时也能正常使用。
+
+- 配置只存浏览器 `localStorage`（键 `vml:byok:v1`），请求时通过 `x-vml-llm-base-url / x-vml-llm-model / x-vml-llm-key` 头随该次请求传给 `/api/chat` 与 `/api/tutor/test`，服务端仅在该次请求内转发给访客填写的上游，不落盘、不打日志、不回显。
+- BYOK 请求不占用站点日预算，仅保留每 IP 每分钟反滥用限流（对话 10 次 / 测试连接 12 次，内存计数）。
+- **SSRF 防护**：生产环境只允许公网 `https://` 地址；字面量私网 IP、域名 DNS 解析到私网、云元数据地址（169.254.x.x）一律拒绝（`byok_private_host` / `byok_insecure_url` / `byok_dns_failed`）。本地开发（`NODE_ENV !== "production"`）或显式设置 `BYOK_ALLOW_LOCAL=1` 时才允许 `http://localhost` 与内网地址，方便本机 Ollama / vLLM 自测——**切勿在公网生产环境开启 `BYOK_ALLOW_LOCAL`**。
+- 上游错误映射为可操作的中文提示：`byok_auth_failed`（401/403）、`byok_not_found`（404）、`byok_bad_request`（400/422）、`byok_rate_limited`（429）、`byok_upstream_error`（5xx）、`unreachable`、`timeout`（12 秒）、`bad_response`。
+
+| 接口 | 说明 |
+|---|---|
+| `POST /api/tutor/test` | 对 `{baseUrl, model, apiKey}` 发一次 `max_tokens: 1` 的探活请求；成功返回 `{ok:true, latencyMs, model}`，失败返回 `{ok:false, code, message}`；请求体上限 8 KB，不消耗站点预算 |
+| `POST /api/chat`（带 `x-vml-llm-*` 头） | 使用访客的模型地址与 Key 转发流式回答；缺少这些头时沿用服务器端站点 Key 与三层配额 |
+
 错误处理：所有错误统一返回 `{ code, message }`（中文提示），不暴露上游地址、密钥或原始错误详情：
 
 | 状态码 | `code` | 含义 |
@@ -76,6 +90,7 @@ LLM_MODEL=gpt-4o-mini
 | `CHAT_GLOBAL_DAILY_LIMIT` | `800` | 全站每天调用模型上限，超出后当天熔断（保护账单） |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | 空 | 配置后使用 Upstash Redis 做跨实例计数（生产强烈建议）；未配置时退回单实例内存计数 |
 | `NEXT_PUBLIC_SITE_URL` | `https://visual-ml-nine.vercel.app` | 站点公开地址，用于 canonical / Open Graph / sitemap |
+| `BYOK_ALLOW_LOCAL` | 未设置 | 设为 `1` 时允许访客 BYOK 访问 `http://localhost` 与内网地址（仅本地调试用，公网生产环境切勿开启） |
 
 - 客户端以 IP 的 SHA-256 截断哈希作为计数键，不保存原始 IP。
 - 每次请求固定带 `max_tokens` 上限；`context` 只接受课程、章节、小节标题等白名单字段，总长 ≤ 8192 字符，防止提示注入与 Token 滥用。
@@ -105,10 +120,12 @@ LLM_MODEL=gpt-4o-mini
 | `/courses/[slug]` | 学习工作区：左侧章节目录与进度、中间教学内容与交互实验、右侧上下文感知 AI Tutor（窄屏自适应） |
 | `/lab` | 交互实验室：12 个实验可独立运行，带关键问题与对应课程入口 |
 | `/tutor` | 独立 AI Tutor 页面，支持多模式与历史对话 |
+| `/setup` | 接入你自己的模型（BYOK）：预设一键填入、三项输入、测试连接、保存 / 清除（配置仅存本机浏览器） |
 | `/progress` | 学习进度：总体完成度、统计卡片、最近活动、课程列表；支持导出/导入 JSON 备份与二次确认清空 |
 | `/privacy` · `/terms` | 隐私政策与用户协议（中 / English，随界面语言切换） |
 | `/api/chat` | 流式对话代理（服务端持有 Key，注入课程上下文与模式指令，带限流与预算熔断） |
 | `/api/tutor/status` | LLM 配置状态检查（只返回可用性，不下发 Key / Base URL / 模型名） |
+| `/api/tutor/test` | 访客自带模型的连接测试（探活，不落盘、不记日志、有独立分钟限流） |
 
 ### 课程体系（44 门，覆盖知识体系全部 72 个节点）
 
@@ -160,12 +177,14 @@ src/
     courses/                # 课程列表 + 动态课程页
     lab/                    # 交互实验室（Suspense + query 选择实验）
     tutor/                  # 独立 AI Tutor
-    api/chat/route.ts       # 流式 LLM 代理
+    setup/                  # 接入你自己的模型（BYOK）
+    api/chat/route.ts       # 流式 LLM 代理（站点 Key 或访客 BYOK 头）
     api/tutor/status/route.ts
+    api/tutor/test/route.ts # 访客模型连接测试
   components/
     layout/                 # 顶栏（含语言切换）、页脚
     ui/                     # Reveal（滚动渐入）、LanguageToggle（中/EN 分段开关）
-    pages/                  # HomeContent / CoursesContent / KnowledgeContent / TutorPageContent / HeroGraphic
+    pages/                  # HomeContent / CoursesContent / KnowledgeContent / TutorPageContent / SetupContent / HeroGraphic
     MathMarkdown.tsx        # Markdown + KaTeX + 代码高亮渲染
     course/LearningWorkspace.tsx  # 三栏学习工作区 + Quiz
     tutor/TutorPanel.tsx    # AI Tutor 面板（流式、模式、历史、错误处理）
@@ -179,7 +198,7 @@ src/
     knowledge.ts            # 6 大模块 + 72 个知识节点与先修关系
     storage.ts              # localStorage：学习进度、对话历史
     i18n/                   # LocaleProvider、UI 字典、内容选择辅助
-    tutor/                  # LLM 配置、系统 Prompt、上下文构建、客户端流式传输
+    tutor/                  # LLM 配置、系统 Prompt、上下文构建、客户端流式传输、BYOK（byok / byok-server）
     ml/                     # 纯 TypeScript 数值计算核心 + Vitest 测试
 ```
 

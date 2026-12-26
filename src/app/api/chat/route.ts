@@ -1,7 +1,13 @@
 import { getLLMConfig, MISSING_CONFIG_MESSAGES } from "@/lib/tutor/config";
 import { LANGUAGE_DIRECTIVES, buildTutorSystemPrompt } from "@/lib/tutor/prompt";
 import { CHAT_GUARD, validateChatRequest } from "@/lib/tutor/guard";
-import { consumeChatQuota } from "@/lib/tutor/ratelimit";
+import { BYOK_RATE, consumeByokAllowance, consumeChatQuota } from "@/lib/tutor/ratelimit";
+import { BYOK_HEADERS } from "@/lib/tutor/byok";
+import {
+  BYOK_UNREACHABLE_MESSAGE,
+  describeByokUpstreamHttpError,
+  resolveByokConfig,
+} from "@/lib/tutor/byok-server";
 
 export const maxDuration = 60;
 
@@ -25,17 +31,28 @@ function clientIp(request: Request): string {
   return request.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
+interface ActiveModel {
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+  byok: boolean;
+}
+
+/** Visitor-supplied model credentials travel in dedicated headers, never in the body. */
+function readByokHeaders(request: Request): { baseUrl: string; model: string; apiKey: string } | null {
+  const baseUrl = request.headers.get(BYOK_HEADERS.baseUrl);
+  const model = request.headers.get(BYOK_HEADERS.model);
+  const apiKey = request.headers.get(BYOK_HEADERS.key);
+  if (baseUrl === null && model === null) return null;
+  return { baseUrl: baseUrl ?? "", model: model ?? "", apiKey: apiKey ?? "" };
+}
+
 /**
  * Streams an OpenAI-compatible chat completion response.
- * The API key never leaves the server; every request is validated and
- * rate-limited before it can consume upstream tokens.
+ * Uses the site's server-side model by default, or the visitor's own endpoint
+ * when BYOK headers are present. Credentials are never logged or persisted.
  */
 export async function POST(request: Request) {
-  const cfg = getLLMConfig();
-  if (!cfg.ok) {
-    return jsonError(503, "llm_not_configured", MISSING_CONFIG_MESSAGES[cfg.missing]);
-  }
-
   const declaredLength = Number(request.headers.get("content-length") ?? "");
   if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
     return jsonError(413, "payload_too_large", "请求体过大。");
@@ -54,20 +71,49 @@ export async function POST(request: Request) {
   }
   const { history, context, locale, mode } = parsed.value;
 
-  let quota;
-  try {
-    quota = await consumeChatQuota(clientIp(request));
-  } catch (err) {
-    console.error(
-      "[chat] quota check failed:",
-      err instanceof Error ? err.message : "unknown error"
-    );
-    return jsonError(503, "service_unavailable", "AI 服务暂时不可用，请稍后再试。");
+  let active: ActiveModel;
+  const byokRaw = readByokHeaders(request);
+  if (byokRaw) {
+    const resolved = await resolveByokConfig(byokRaw);
+    if (!resolved.ok) {
+      return jsonError(resolved.status, resolved.code, resolved.message);
+    }
+    active = { ...resolved.value, byok: true };
+  } else {
+    const cfg = getLLMConfig();
+    if (!cfg.ok) {
+      return jsonError(503, "llm_not_configured", MISSING_CONFIG_MESSAGES[cfg.missing]);
+    }
+    active = { ...cfg.config, byok: false };
   }
-  if (!quota.allowed) {
-    return jsonError(429, `quota_${quota.scope}`, quota.message, {
-      "Retry-After": String(quota.retryAfterSec),
-    });
+
+  if (active.byok) {
+    // The site's daily budget only protects the site's own key.
+    const allowance = consumeByokAllowance(clientIp(request), "chat");
+    if (!allowance.allowed) {
+      return jsonError(
+        429,
+        "quota_minute",
+        `提问太频繁了：每分钟最多 ${BYOK_RATE.chatPerMinute} 次，请在 ${allowance.retryAfterSec} 秒后再试。`,
+        { "Retry-After": String(allowance.retryAfterSec) }
+      );
+    }
+  } else {
+    let quota;
+    try {
+      quota = await consumeChatQuota(clientIp(request));
+    } catch (err) {
+      console.error(
+        "[chat] quota check failed:",
+        err instanceof Error ? err.message : "unknown error"
+      );
+      return jsonError(503, "service_unavailable", "AI 服务暂时不可用，请稍后再试。");
+    }
+    if (!quota.allowed) {
+      return jsonError(429, `quota_${quota.scope}`, quota.message, {
+        "Retry-After": String(quota.retryAfterSec),
+      });
+    }
   }
 
   const systemPrompt = buildTutorSystemPrompt(
@@ -77,7 +123,7 @@ export async function POST(request: Request) {
   );
 
   const payload = {
-    model: cfg.config.model,
+    model: active.model,
     stream: true,
     messages: [{ role: "system" as const, content: systemPrompt }, ...history],
     temperature: 0.6,
@@ -86,12 +132,11 @@ export async function POST(request: Request) {
 
   let upstream: Response;
   try {
-    upstream = await fetch(`${cfg.config.baseUrl}/chat/completions`, {
+    const upstreamHeaders: Record<string, string> = { "Content-Type": "application/json" };
+    if (active.apiKey) upstreamHeaders.Authorization = `Bearer ${active.apiKey}`;
+    upstream = await fetch(`${active.baseUrl}/chat/completions`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${cfg.config.apiKey}`,
-      },
+      headers: upstreamHeaders,
       body: JSON.stringify(payload),
       signal: request.signal,
       cache: "no-store",
@@ -102,11 +147,19 @@ export async function POST(request: Request) {
       "[chat] upstream unreachable:",
       err instanceof Error ? err.name : "unknown"
     );
-    return jsonError(502, "upstream_unreachable", "AI 服务暂时无法连接，请稍后再试。");
+    return jsonError(
+      502,
+      "upstream_unreachable",
+      active.byok ? BYOK_UNREACHABLE_MESSAGE : "AI 服务暂时无法连接，请稍后再试。"
+    );
   }
 
   if (!upstream.ok || !upstream.body) {
     console.error("[chat] upstream error status:", upstream.status);
+    if (active.byok) {
+      const info = describeByokUpstreamHttpError(upstream.status);
+      return jsonError(info.status, info.code, info.message);
+    }
     if (upstream.status === 401 || upstream.status === 403) {
       return jsonError(
         502,

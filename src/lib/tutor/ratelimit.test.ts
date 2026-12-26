@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  evaluateByokAllowance,
   evaluateMemoryQuota,
   getQuotaLimits,
   hashClientKey,
@@ -65,6 +66,22 @@ describe("evaluateMemoryQuota", () => {
       evaluateMemoryQuota(store, "ip-a", T0 + i * 60_000, limits);
     }
     expect(evaluateMemoryQuota(store, "ip-a", nextDay, limits).allowed).toBe(true);
+  });
+});
+
+describe("evaluateByokAllowance", () => {
+  it("caps per minute and resets on the next minute", () => {
+    const store = fresh();
+    expect(evaluateByokAllowance(store, "ip-a", "chat", T0, 2).allowed).toBe(true);
+    expect(evaluateByokAllowance(store, "ip-a", "chat", T0 + 1000, 2).allowed).toBe(true);
+    const blocked = evaluateByokAllowance(store, "ip-a", "chat", T0 + 2000, 2);
+    expect(blocked.allowed).toBe(false);
+    if (blocked.allowed) return;
+    expect(blocked.retryAfterSec).toBeGreaterThan(0);
+    // next minute window is fresh
+    expect(evaluateByokAllowance(store, "ip-a", "chat", T0 + 60_000, 2).allowed).toBe(true);
+    // test scope has its own counter
+    expect(evaluateByokAllowance(store, "ip-a", "test", T0 + 2000, 2).allowed).toBe(true);
   });
 });
 

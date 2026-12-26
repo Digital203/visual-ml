@@ -34,6 +34,9 @@ export function SiteFooter() {
             <Link href="/tutor" className="hover:text-accent">
               {t.nav.tutor}
             </Link>
+            <Link href="/setup" className="hover:text-accent">
+              {t.footer.setup}
+            </Link>
             <Link href="/progress" className="hover:text-accent">
               {t.nav.progress}
             </Link>

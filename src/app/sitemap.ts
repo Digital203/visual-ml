@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/lab", priority: 0.9, changeFrequency: "weekly" },
     { path: "/knowledge", priority: 0.8, changeFrequency: "monthly" },
     { path: "/tutor", priority: 0.7, changeFrequency: "monthly" },
+    { path: "/setup", priority: 0.5, changeFrequency: "monthly" },
     { path: "/progress", priority: 0.4, changeFrequency: "monthly" },
     { path: "/privacy", priority: 0.2, changeFrequency: "monthly" },
     { path: "/terms", priority: 0.2, changeFrequency: "monthly" },
